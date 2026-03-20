@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Especialidades{% endblock %}
+{% block content %}
+<h2 class="page-title mb-4">Especialidades de Técnicos</h2>
+<div class="row g-4">
+<div class="col-lg-5"><div class="card p-4"><h6 class="fw-bold mb-3">Asignar Especialidad</h6>
+<form method="post">{% csrf_token %}{% for field in form %}<div class="mb-3"><label class="form-label fw-semibold">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+<button class="btn text-white" style="background:var(--sb-active)"><i class="bi bi-plus me-1"></i>Asignar</button></form></div></div>
+<div class="col-lg-7"><div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>Técnico</th><th>Servicio</th><th>Nivel</th><th>Disponible</th></tr></thead>
+<tbody>{% for s in specialties %}<tr><td>{{ s.technician }}</td><td>{{ s.service_catalog }}</td>
+<td><span class="badge bg-info">{{ s.get_proficiency_level_display }}</span></td>
+<td>{% if s.is_available %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-3">Sin especialidades asignadas</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>{% endblock %}

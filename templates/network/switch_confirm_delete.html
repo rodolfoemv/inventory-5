@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Eliminar {{ switch.name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6">
+  <div class="card p-4 text-center">
+    <i class="bi bi-exclamation-triangle text-danger" style="font-size:3rem"></i>
+    <h5 class="mt-3">¿Eliminar switch {{ switch.name }}?</h5>
+    <p class="text-muted">Se eliminarán también todos los puertos y asignaciones de VLAN de este switch.</p>
+    <form method="post" class="d-flex gap-3 justify-content-center mt-3">{% csrf_token %}
+      <button type="submit" class="btn btn-danger fw-semibold">Sí, eliminar</button>
+      <a href="{% url 'network:switch_detail' switch.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

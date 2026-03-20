@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title">PANEL DE CONTROL</h2><p class="page-subtitle">Bienvenido, {{ request.user }}</p></div>
+<div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{% now "l, j \d\e F \d\e Y" %}</div></div>
+<div class="row g-3 mb-4">
+<div class="col-6 col-lg-2"><div class="stat-card p-3"><i class="bi bi-display" style="color:var(--sb-active)"></i><div class="fs-3 fw-bold" style="color:var(--sb-active)">{{ stats.total }}</div><small class="text-muted">Total Equipos</small></div></div>
+<div class="col-6 col-lg-2"><div class="stat-card p-3"><i class="bi bi-check-circle text-success"></i><div class="fs-3 fw-bold text-success">{{ stats.available }}</div><small class="text-muted">Disponibles</small></div></div>
+<div class="col-6 col-lg-2"><div class="stat-card p-3"><i class="bi bi-heart text-danger"></i><div class="fs-3 fw-bold text-danger">{{ stats.assigned }}</div><small class="text-muted">Asignados</small></div></div>
+<div class="col-6 col-lg-2"><div class="stat-card p-3"><i class="bi bi-exclamation-triangle text-warning"></i><div class="fs-3 fw-bold text-warning">{{ stats.maintenance }}</div><small class="text-muted">En Mantenimiento</small></div></div>
+<div class="col-6 col-lg-2"><div class="stat-card p-3"><i class="bi bi-people text-primary"></i><div class="fs-3 fw-bold text-primary">{{ stats.active_users }}</div><small class="text-muted">Usuarios Activos</small></div></div>
+<div class="col-6 col-lg-2"><div class="stat-card p-3"><i class="bi bi-person text-secondary"></i><div class="fs-3 fw-bold text-secondary">{{ stats.total_users }}</div><small class="text-muted">Total Usuarios</small></div></div>
+</div>
+<div class="row g-3 mb-4">
+<div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-bell me-2"></i>NOTIFICACIONES PUSH</h6><p class="text-muted small">Recibe alertas sobre mantenimientos próximos, nuevos equipos y cambios de asignación.</p><button class="btn btn-sm text-white" style="background:var(--sb-active)"><i class="bi bi-bell me-1"></i>Activar Notificaciones</button></div></div>
+<div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-activity me-2"></i>ACTIVIDAD RECIENTE</h6>
+{% for a in recent_activity %}<div class="d-flex align-items-center gap-2 py-2 border-bottom"><i class="bi {{ a.icon }} text-{{ a.color }}"></i><small>{{ a.message|truncatewords:10 }}</small><small class="text-muted ms-auto">{{ a.timestamp|timesince }}</small></div>{% empty %}<p class="text-muted text-center py-3">No hay actividad reciente</p>{% endfor %}
+</div></div></div>
+<div class="row g-3"><div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-graph-up me-2"></i>RESUMEN DEL SISTEMA</h6>
+<p class="fw-semibold small mb-2">Distribución de Equipos</p>
+{% for s in by_status %}<div class="d-flex justify-content-between small mb-1"><span>{{ s.status|title }}</span><span>{{ s.count }}{% if stats.total %} ({% widthratio s.count stats.total 100 %}%){% endif %}</span></div>
+<div class="progress mb-2" style="height:4px"><div class="progress-bar bg-{% if s.status == 'available' %}success{% elif s.status == 'assigned' %}primary{% elif s.status == 'maintenance' %}warning{% else %}secondary{% endif %}" style="width:{% if stats.total %}{% widthratio s.count stats.total 100 %}{% else %}0{% endif %}%"></div></div>{% endfor %}
+<hr><p class="fw-semibold small mb-1">Tu Perfil</p>
+<div class="d-flex align-items-center gap-2"><div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width:40px;height:40px"><i class="bi bi-person" style="color:var(--sb-active)"></i></div>
+<div><strong>{{ request.user }}</strong><br><span class="badge" style="background:var(--sb-active);color:#fff;font-size:.65rem">{{ request.user.get_role_display }}</span></div></div>
+</div></div></div>
+{% endblock %}

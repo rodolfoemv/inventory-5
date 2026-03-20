@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Tickets Soporte{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title"><i class="bi bi-ticket-perforated me-2"></i>Tickets de Soporte</h2><p class="page-subtitle">Gestión de solicitudes de soporte técnico</p></div>
+<div class="d-flex gap-2"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-people me-1"></i>Pool de Trabajo</button>
+{% if request.user.is_captura_role %}<a href="{% url 'tickets:create' %}" class="btn btn-sm text-white" style="background:var(--sb-active)"><i class="bi bi-plus me-1"></i>Nuevo Ticket</a>{% endif %}</div></div>
+<div class="row g-3 mb-4">
+<div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-primary">{{ stats.total }}</div><small class="text-muted">Total</small></div></div>
+<div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-info">{{ stats.open }}</div><small class="text-muted">Abiertos</small></div></div>
+<div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-primary">{{ stats.assigned }}</div><small class="text-muted">Asignados</small></div></div>
+<div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-warning">{{ stats.in_progress }}</div><small class="text-muted">En Progreso</small></div></div>
+<div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-success">{{ stats.resolved }}</div><small class="text-muted">Resueltos</small></div></div>
+<div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-danger">{{ stats.sla_breached }}</div><small class="text-muted">SLA Excedido</small></div></div>
+</div>
+<div class="card p-3 mb-3"><form method="get" class="row g-2">
+<div class="col-md-6"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por número, título o descripción..."></div>
+<div class="col-md-2"><select name="status" class="form-select"><option value="">Todos los estados</option><option value="open" {% if status_filter == 'open' %}selected{% endif %}>Abierto</option><option value="assigned" {% if status_filter == 'assigned' %}selected{% endif %}>Asignado</option><option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>En Progreso</option><option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Resuelto</option></select></div>
+<div class="col-md-2"><select name="priority" class="form-select"><option value="">Todas</option><option value="critical" {% if priority_filter == 'critical' %}selected{% endif %}>Crítica</option><option value="high" {% if priority_filter == 'high' %}selected{% endif %}>Alta</option><option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Media</option><option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Baja</option></select></div>
+<div class="col-md-2"><button class="btn w-100 text-white" style="background:var(--sb-active)"><i class="bi bi-search"></i></button></div></form></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>#</th><th>Título</th><th>Categoría</th><th>Prioridad</th><th>Estado</th><th>Solicitante</th><th>Asignado</th><th>Creado</th></tr></thead>
+<tbody>{% for t in tickets %}<tr>
+<td><a href="{% url 'tickets:detail' t.pk %}" class="fw-semibold text-decoration-none">{{ t.number }}</a></td>
+<td>{{ t.title|truncatewords:6 }}</td>
+<td><span class="badge bg-light text-dark">{{ t.get_category_display }}</span></td>
+<td><span class="badge bg-{{ t.priority_color }}">{{ t.get_priority_display }}</span></td>
+<td><span class="badge bg-{{ t.status_color }}">{{ t.get_status_display }}</span>{% if t.is_sla_breached %} <span class="badge bg-danger">SLA</span>{% endif %}</td>
+<td>{{ t.requester }}</td><td>{{ t.assigned_to|default:"-" }}</td>
+<td class="small text-muted">{{ t.created_at|date:"d/M/Y" }}</td></tr>
+{% empty %}<tr><td colspan="8" class="text-center py-5"><i class="bi bi-ticket-perforated" style="font-size:2.5rem;color:var(--muted)"></i><p class="text-muted mt-2 fw-bold">No hay tickets</p><p class="text-muted small">No se encontraron tickets con los filtros seleccionados</p></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

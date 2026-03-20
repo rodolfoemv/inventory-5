@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ equipment.inventory_code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title">{{ equipment.inventory_code }}</h2><p class="page-subtitle">{{ equipment.name }}</p></div>
+<div class="d-flex gap-2">
+{% if request.user.is_captura_role %}
+{% if equipment.status == 'available' %}<a href="{% url 'inventory:equipment_assign' equipment.pk %}" class="btn btn-sm btn-success"><i class="bi bi-person-plus me-1"></i>Asignar</a>{% elif equipment.status == 'assigned' %}<a href="{% url 'inventory:equipment_return' equipment.pk %}" class="btn btn-sm btn-warning"><i class="bi bi-box-arrow-in-left me-1"></i>Devolver</a>{% endif %}
+<a href="{% url 'inventory:equipment_update' equipment.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil me-1"></i>Editar</a>{% endif %}
+</div></div>
+<div class="row g-4">
+<div class="col-lg-8"><div class="card p-4 mb-4">
+<div class="row g-3">
+<div class="col-6"><label class="text-muted small">Estado</label><div><span class="badge bg-{{ equipment.status_color }}">{{ equipment.get_status_display }}</span></div></div>
+<div class="col-6"><label class="text-muted small">Condición</label><div><span class="badge bg-{{ equipment.condition_color }}">{{ equipment.get_condition_display }}</span></div></div>
+<div class="col-4"><label class="text-muted small">Categoría</label><div>{{ equipment.category }}</div></div>
+<div class="col-4"><label class="text-muted small">Marca</label><div>{{ equipment.brand|default:"-" }}</div></div>
+<div class="col-4"><label class="text-muted small">Modelo</label><div>{{ equipment.model|default:"-" }}</div></div>
+<div class="col-6"><label class="text-muted small">No. Serie</label><div class="fw-semibold">{{ equipment.serial_number|default:"-" }}</div></div>
+<div class="col-6"><label class="text-muted small">Asignado a</label><div class="fw-semibold">{{ equipment.assigned_to|default:"-" }}</div></div>
+<div class="col-4"><label class="text-muted small">Precio</label><div>${{ equipment.purchase_price|intcomma|default:"-" }}</div></div>
+<div class="col-4"><label class="text-muted small">Compra</label><div>{{ equipment.purchase_date|date:"d/M/Y"|default:"-" }}</div></div>
+<div class="col-4"><label class="text-muted small">Garantía</label><div>{{ equipment.warranty_expiry|date:"d/M/Y"|default:"-" }}</div></div>
+{% if equipment.notes %}<div class="col-12"><label class="text-muted small">Notas</label><div>{{ equipment.notes }}</div></div>{% endif %}
+</div></div>
+<div class="card mb-4"><div class="card-header bg-transparent fw-bold small" style="color:var(--sb-active)">HISTORIAL DE ASIGNACIONES</div>
+<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Persona</th><th>Depto</th><th>Fecha</th><th>Devolución</th><th>Estado</th></tr></thead>
+<tbody>{% for a in assignments %}<tr><td class="fw-semibold">{{ a.assigned_to }}</td><td>{{ a.department|default:"-" }}</td><td>{{ a.assigned_date|date:"d/M/Y" }}</td><td>{{ a.returned_date|date:"d/M/Y"|default:"-" }}</td>
+<td>{% if a.is_active %}<span class="badge bg-success">Activa</span>{% else %}<span class="badge bg-secondary">Fin</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted py-3">Sin asignaciones</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card"><div class="card-header bg-transparent fw-bold small" style="color:var(--sb-active)">MANTENIMIENTOS</div>
+<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Tipo</th><th>Título</th><th>Fecha</th><th>Estado</th></tr></thead>
+<tbody>{% for m in maintenance %}<tr><td><span class="badge bg-info">{{ m.get_maintenance_type_display }}</span></td><td>{{ m.title }}</td><td>{{ m.scheduled_date|date:"d/M/Y" }}</td><td>{{ m.get_status_display }}</td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-3">Sin mantenimientos</td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+<div class="col-lg-4">
+<div class="card p-3 text-center mb-4">{% if equipment.photo %}<img src="{{ equipment.photo.url }}" class="img-fluid rounded" style="max-height:200px;object-fit:contain">{% else %}<div class="py-4 text-muted"><i class="bi bi-camera" style="font-size:2.5rem"></i><p class="mt-2 mb-0 small">Sin foto</p></div>{% endif %}
+{% if request.user.is_captura_role %}<form method="post" action="{% url 'inventory:equipment_add_photo' equipment.pk %}" enctype="multipart/form-data" class="mt-2">{% csrf_token %}<input type="file" name="photo" class="form-control form-control-sm" accept="image/*" capture="environment" onchange="this.form.submit()"></form>{% endif %}
+</div>
+<div class="card p-3 text-center mb-4"><small class="fw-bold" style="color:var(--sb-active)">CÓDIGO QR</small>
+{% if equipment.qr_code %}<br><img src="{{ equipment.qr_code.url }}" class="img-fluid" style="max-width:150px">{% else %}<div class="py-3 text-muted"><i class="bi bi-qr-code" style="font-size:2rem"></i></div>{% endif %}</div>
+<div class="card p-3"><div class="small text-muted">
+<div class="d-flex justify-content-between mb-1"><span>Creado:</span><span>{{ equipment.created_at|date:"d/M/Y" }}</span></div>
+<div class="d-flex justify-content-between mb-1"><span>Actualizado:</span><span>{{ equipment.updated_at|date:"d/M/Y" }}</span></div>
+<div class="d-flex justify-content-between"><span>UUID:</span><span class="font-monospace" style="font-size:.6rem">{{ equipment.uuid }}</span></div>
+</div></div></div></div>{% endblock %}

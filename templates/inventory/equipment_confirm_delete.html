@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Dar de baja{% endblock %}
+{% block page_title %}Dar de baja equipo{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card table-card shadow-sm">
+            <div class="card-body p-4 text-center">
+                <i class="bi bi-exclamation-triangle text-warning" style="font-size: 3rem;"></i>
+                <h5 class="mt-3">¿Dar de baja este equipo?</h5>
+                <p class="text-muted">{{ equipment.inventory_code }} - {{ equipment.name }}</p>
+                <p class="text-muted small">Esta acción marcará el equipo como "Dado de baja".</p>
+                <form method="post" class="d-flex gap-2 justify-content-center mt-4">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-archive me-1"></i>Confirmar Baja</button>
+                    <a href="{% url 'inventory:equipment_detail' equipment.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

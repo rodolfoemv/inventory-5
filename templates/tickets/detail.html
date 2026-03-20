@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ ticket.number }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title mb-1">{{ ticket.number }}</h2><p class="page-subtitle">{{ ticket.title }}</p></div>
+<div class="d-flex gap-2">
+{% if ticket.status != 'closed' and ticket.status != 'cancelled' and request.user.is_captura_role %}
+<div class="dropdown"><button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-arrow-repeat me-1"></i>Cambiar Estado</button>
+<ul class="dropdown-menu">{% for val, label in status_choices %}{% if val != ticket.status %}<li><form method="post" action="{% url 'tickets:change_status' ticket.pk %}" style="display:inline"><input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}"><input type="hidden" name="status" value="{{ val }}"><input type="hidden" name="notes" value=""><button type="submit" class="dropdown-item">{{ label }}</button></form></li>{% endif %}{% endfor %}</ul></div>
+{% endif %}
+</div></div>
+<div class="row g-4"><div class="col-lg-8">
+<div class="card p-4 mb-4"><div class="row g-3">
+<div class="col-4"><label class="text-muted small">Estado</label><div><span class="badge bg-{{ ticket.status_color }}">{{ ticket.get_status_display }}</span>{% if ticket.is_sla_breached %} <span class="badge bg-danger">SLA Excedido</span>{% endif %}</div></div>
+<div class="col-4"><label class="text-muted small">Prioridad</label><div><span class="badge bg-{{ ticket.priority_color }}">{{ ticket.get_priority_display }}</span></div></div>
+<div class="col-4"><label class="text-muted small">Categoría</label><div>{{ ticket.get_category_display }}</div></div>
+<div class="col-12"><label class="text-muted small">Descripción</label><div>{{ ticket.description|linebreaks }}</div></div>
+{% if ticket.equipment %}<div class="col-6"><label class="text-muted small">Equipo</label><div><a href="{{ ticket.equipment.get_absolute_url }}">{{ ticket.equipment }}</a></div></div>{% endif %}
+{% if ticket.service_catalog %}<div class="col-6"><label class="text-muted small">Servicio</label><div>{{ ticket.service_catalog.name }}</div></div>{% endif %}
+<div class="col-6"><label class="text-muted small">SLA</label><div>{{ ticket.sla_deadline|date:"d/M/Y H:i" }}</div></div>
+{% if ticket.resolution %}<div class="col-12"><label class="text-muted small">Resolución</label><div class="p-2 rounded" style="background:var(--body-bg)">{{ ticket.resolution|linebreaks }}</div></div>{% endif %}
+{% if ticket.satisfaction_rating %}<div class="col-6"><label class="text-muted small">Satisfacción</label><div>{% for i in "12345" %}{% if forloop.counter <= ticket.satisfaction_rating %}<i class="bi bi-star-fill text-warning"></i>{% else %}<i class="bi bi-star text-muted"></i>{% endif %}{% endfor %}</div></div>{% endif %}
+</div></div>
+{% if ticket.status != 'resolved' and ticket.status != 'closed' and request.user.is_captura_role %}
+<div class="card p-4 mb-4"><h6 class="fw-bold">Resolver Ticket</h6>
+<form method="post" action="{% url 'tickets:change_status' ticket.pk %}">{% csrf_token %}
+<input type="hidden" name="status" value="resolved">
+<textarea name="notes" class="form-control mb-2" rows="2" placeholder="Descripción de la resolución..."></textarea>
+<button class="btn btn-success btn-sm"><i class="bi bi-check-circle me-1"></i>Marcar como Resuelto</button></form></div>{% endif %}
+<div class="card p-4 mb-4"><h6 class="fw-bold mb-3">Comentarios ({{ comments|length }})</h6>
+{% for c in comments %}<div class="mb-3 p-3 rounded {% if c.is_status_change %}border-start border-3 border-info{% endif %}" style="background:var(--body-bg)">
+<div class="d-flex justify-content-between small mb-1"><strong>{{ c.author }}{% if c.is_internal %} <span class="badge bg-warning text-dark">Interno</span>{% endif %}</strong><span class="text-muted">{{ c.created_at|date:"d/M/Y H:i" }}</span></div>
+{% if c.is_status_change %}<p class="mb-0 small"><i class="bi bi-arrow-right me-1"></i>{{ c.previous_status }} → {{ c.new_status }}</p>{% endif %}
+<p class="mb-0 small">{{ c.content }}</p></div>{% endfor %}
+<form method="post" class="mt-3">{% csrf_token %}{{ comment_form.content }}
+<div class="form-check mt-2"><input type="checkbox" name="is_internal" class="form-check-input" id="internal"><label class="form-check-label small" for="internal">Nota interna (solo ingenieros)</label></div>
+<button class="btn btn-sm mt-2 text-white" style="background:var(--sb-active)"><i class="bi bi-send me-1"></i>Comentar</button></form></div>
+{% if status_history %}<div class="card p-4"><h6 class="fw-bold mb-3">Historial de Estados</h6>
+{% for h in status_history %}<div class="d-flex align-items-center gap-2 py-2 border-bottom small">
+<i class="bi bi-arrow-right-circle text-info"></i><span>{{ h.previous_status }} → <strong>{{ h.new_status }}</strong></span>
+<span class="text-muted ms-auto">{{ h.changed_by }} • {{ h.created_at|date:"d/M H:i" }}</span></div>{% endfor %}</div>{% endif %}
+</div><div class="col-lg-4"><div class="card p-3 small mb-4">
+<div class="d-flex justify-content-between mb-2"><span class="text-muted">Solicitante:</span><strong>{{ ticket.requester }}</strong></div>
+<div class="d-flex justify-content-between mb-2"><span class="text-muted">Asignado:</span><strong>{{ ticket.assigned_to|default:"Sin asignar" }}</strong></div>
+<div class="d-flex justify-content-between mb-2"><span class="text-muted">Creado:</span>{{ ticket.created_at|date:"d/M/Y H:i" }}</div>
+{% if ticket.assigned_at %}<div class="d-flex justify-content-between mb-2"><span class="text-muted">Asignado:</span>{{ ticket.assigned_at|date:"d/M/Y H:i" }}</div>{% endif %}
+{% if ticket.started_at %}<div class="d-flex justify-content-between mb-2"><span class="text-muted">Iniciado:</span>{{ ticket.started_at|date:"d/M/Y H:i" }}</div>{% endif %}
+{% if ticket.resolved_at %}<div class="d-flex justify-content-between mb-2"><span class="text-muted">Resuelto:</span>{{ ticket.resolved_at|date:"d/M/Y H:i" }}</div>
+<div class="d-flex justify-content-between"><span class="text-muted">Tiempo:</span><strong>{{ ticket.resolution_time_hours }}h</strong></div>{% endif %}
+</div></div></div>{% endblock %}

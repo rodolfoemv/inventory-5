@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Vista Previa Importacion{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <a href="{% url 'imports:import_view' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Volver</a>
+  <div>
+    <h2 class="page-title mb-0" style="color:#e91e8c">VISTA PREVIA DE IMPORTACION</h2>
+    <p class="page-subtitle mb-0">Archivo: <strong>{{ filename }}</strong> &mdash; {{ total }} filas leidas</p>
+  </div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card p-4 text-center border-0" style="background:rgba(22,163,74,.08)">
+    <i class="bi bi-check-circle text-success" style="font-size:2rem"></i>
+    <div class="fs-2 fw-bold text-success mt-1">{{ total_valid }}</div>
+    <div class="text-muted small">Filas validas - se importaran</div>
+  </div></div>
+  <div class="col-md-4"><div class="card p-4 text-center border-0" style="background:rgba(220,38,38,.08)">
+    <i class="bi bi-x-circle text-danger" style="font-size:2rem"></i>
+    <div class="fs-2 fw-bold text-danger mt-1">{{ total_invalid }}</div>
+    <div class="text-muted small">Filas con errores - NO se importaran</div>
+  </div></div>
+  <div class="col-md-4"><div class="card p-4 text-center border-0" style="background:rgba(13,148,136,.08)">
+    <i class="bi bi-file-earmark-spreadsheet" style="color:#0d9488;font-size:2rem"></i>
+    <div class="fs-2 fw-bold mt-1" style="color:#0d9488">{{ total }}</div>
+    <div class="text-muted small">Total filas en el archivo</div>
+  </div></div>
+</div>
+{% if invalid_rows %}
+<div class="card mb-4" style="border-color:rgba(220,38,38,.3)">
+  <div class="card-header fw-bold py-3" style="background:rgba(220,38,38,.08);color:#dc2626">
+    <i class="bi bi-exclamation-triangle me-2"></i>Filas con Errores ({{ total_invalid }}) &mdash; Corrige el archivo y vuelve a subirlo
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small"><thead>
+      <tr><th style="width:70px">Fila</th><th>Datos leidos</th><th>Errores encontrados</th></tr>
+    </thead><tbody>
+    {% for row in invalid_rows %}
+    <tr style="background:rgba(220,38,38,.04)">
+      <td class="fw-bold text-danger text-center">{{ row.line }}</td>
+      <td class="font-monospace" style="font-size:.75rem">
+        {% for k,v in row.data.items %}{% if v %}<span class="text-muted">{{ k }}:</span> {{ v }} &nbsp;{% endif %}{% endfor %}
+      </td>
+      <td>
+        {% for e in row.errors %}
+        <div class="d-flex align-items-start gap-1">
+          <i class="bi bi-dot text-danger flex-shrink-0"></i>
+          <span class="text-danger small">{{ e }}</span>
+        </div>
+        {% endfor %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endif %}
+{% if valid_rows %}
+<div class="card mb-4">
+  <div class="card-header fw-bold py-3 d-flex justify-content-between align-items-center" style="background:rgba(22,163,74,.08);color:#16a34a">
+    <span><i class="bi bi-check-circle me-2"></i>Filas Validas ({{ total_valid }}) &mdash; Listas para importar</span>
+    <span class="badge bg-success">{{ total_valid }} equipos</span>
+  </div>
+  <div class="table-responsive" style="max-height:380px;overflow-y:auto">
+    <table class="table table-hover align-middle mb-0 small"><thead class="sticky-top bg-white">
+      <tr><th>Fila</th><th>Inventario</th><th>Marca / Modelo</th><th>Serie</th><th>Categoria</th><th>Estado</th><th>Ubicacion</th><th>Alertas</th></tr>
+    </thead><tbody>
+    {% for row in valid_rows %}
+    <tr {% if row.is_update %}style="background:rgba(234,179,8,.06)"{% endif %}>
+      <td class="text-muted">{{ row.line }}</td>
+      <td class="fw-semibold font-monospace">{{ row.data.inventory_code }}</td>
+      <td>{{ row.data.brand }} {{ row.data.model }}</td>
+      <td class="font-monospace small">{{ row.data.serial_number }}</td>
+      <td><span class="badge bg-light text-dark border">{{ row.data.category_name }}</span></td>
+      <td>
+        {% if row.data.status == "available" %}<span class="badge bg-success">Disponible</span>
+        {% elif row.data.status == "assigned" %}<span class="badge bg-primary">Asignado</span>
+        {% elif row.data.status == "maintenance" %}<span class="badge bg-warning">Mantenimiento</span>
+        {% else %}<span class="badge bg-secondary">{{ row.data.status }}</span>{% endif %}
+      </td>
+      <td class="small text-muted">{{ row.data.location_text|default:"&mdash;" }}</td>
+      <td>
+        {% for w in row.warnings %}<div class="d-flex align-items-center gap-1">
+          <i class="bi bi-exclamation-circle text-warning" style="font-size:.75rem"></i>
+          <small class="text-warning">{{ w }}</small></div>{% endfor %}
+        {% if row.is_update %}<span class="badge" style="background:rgba(234,179,8,.15);color:#b45309;border:1px solid rgba(234,179,8,.4);font-size:.65rem">Actualizacion</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+<div class="card p-4">
+  <div class="d-flex align-items-center gap-3 flex-wrap">
+    {% if total_invalid > 0 %}
+    <div class="alert alert-warning py-2 px-3 mb-0 small flex-grow-1">
+      <i class="bi bi-exclamation-triangle me-1"></i>
+      <strong>{{ total_invalid }} fila(s) con errores</strong> no seran importadas.
+      Puedes continuar con las <strong>{{ total_valid }}</strong> validas, o corregir primero el archivo.
+    </div>
+    {% else %}
+    <div class="alert alert-success py-2 px-3 mb-0 small flex-grow-1">
+      <i class="bi bi-check-circle me-1"></i>
+      <strong>Todo listo!</strong> Se importaran {{ total_valid }} equipos sin errores.
+    </div>
+    {% endif %}
+    <form method="post" id="confirmForm">{% csrf_token %}
+      <input type="hidden" name="action" value="confirm">
+      <button type="submit" class="btn text-white fw-semibold px-4" style="background:#0d9488" id="confirmBtn">
+        <i class="bi bi-cloud-upload me-2"></i>Confirmar e Importar {{ total_valid }} Equipos
+      </button>
+    </form>
+    <a href="{% url 'imports:import_view' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Cancelar y corregir
+    </a>
+  </div>
+</div>
+{% else %}
+<div class="card p-5 text-center">
+  <i class="bi bi-x-circle text-danger" style="font-size:3rem"></i>
+  <h5 class="mt-3">No hay filas validas para importar</h5>
+  <p class="text-muted">Corrige los errores en el archivo y vuelve a intentarlo.</p>
+  <a href="{% url 'imports:import_view' %}" class="btn btn-outline-secondary mt-2">Volver</a>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+var f=document.getElementById('confirmForm');
+if(f) f.addEventListener('submit',function(){
+  var btn=document.getElementById('confirmBtn');
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Importando...';}
+});
+</script>
+{% endblock %}

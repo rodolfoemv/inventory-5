@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Mantenimientos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title">Mantenimientos Programados</h2><p class="page-subtitle">Gestiona el mantenimiento preventivo y correctivo de equipos</p></div>
+<div class="d-flex gap-2"><button class="btn btn-outline-secondary btn-sm"><i class="bi bi-bell me-1"></i>Enviar Recordatorios</button>
+{% if request.user.is_captura_role %}<a href="{% url 'maintenance:create' %}" class="btn btn-sm text-white" style="background:var(--sb-active)"><i class="bi bi-plus me-1"></i>Programar Mantenimiento</a>{% endif %}</div></div>
+<div class="row g-3 mb-4">
+<div class="col"><div class="stat-card p-3"><small class="text-muted">Total</small><div class="fs-4 fw-bold">{{ stats.total }}</div></div></div>
+<div class="col"><div class="stat-card p-3"><small class="text-warning">Pendientes</small><div class="fs-4 fw-bold text-warning">{{ stats.pending }}</div></div></div>
+<div class="col"><div class="stat-card p-3"><small class="text-info">En Progreso</small><div class="fs-4 fw-bold text-info">{{ stats.in_progress }}</div></div></div>
+<div class="col"><div class="stat-card p-3"><small class="text-success">Completados</small><div class="fs-4 fw-bold text-success">{{ stats.completed }}</div></div></div>
+<div class="col"><div class="stat-card p-3"><small class="text-danger">Vencidos</small><div class="fs-4 fw-bold text-danger">{{ stats.overdue }}</div></div></div>
+</div>
+<div class="card p-4 mb-4">
+<div class="d-flex justify-content-between align-items-center mb-3">
+<h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-calendar3 me-2"></i>Calendario de Mantenimientos</h6>
+<div class="d-flex gap-2"><a href="?year={{ prev_year }}&month={{ prev_month }}" class="btn btn-sm btn-outline-secondary">&lt;</a><span class="btn btn-sm btn-light disabled">Hoy</span><a href="?year={{ next_year }}&month={{ next_month }}" class="btn btn-sm btn-outline-secondary">&gt;</a></div></div>
+<h5 class="mb-3">{{ month_name }} {{ year }}</h5>
+<div class="d-flex gap-1 mb-2 small">{% for t in type_choices %}<span class="d-flex align-items-center gap-1"><span style="width:8px;height:8px;border-radius:50%;background:{% if t.0 == 'preventive' %}#0dcaf0{% elif t.0 == 'corrective' %}#dc3545{% elif t.0 == 'cleaning' %}#198754{% else %}#6c757d{% endif %};display:inline-block"></span>{{ t.1 }}</span>{% endfor %}</div>
+<table class="table table-bordered text-center small"><thead><tr><th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th></tr></thead>
+<tbody>{% for week in month_days %}<tr>{% for day in week %}<td style="height:60px;{% if day == today.day and month == today.month and year == today.year %}border:2px solid var(--sb-active){% endif %}">{% if day %}{{ day }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</div>
+<div class="card"><div class="card-header bg-transparent"><h6 class="fw-bold mb-0" style="color:var(--sb-active)">Todos los Mantenimientos</h6>
+<div class="btn-group btn-group-sm mt-2"><a href="?tab=all" class="btn {% if tab == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Todos</a><a href="?tab=pending" class="btn {% if tab == 'pending' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Pendientes</a><a href="?tab=completed" class="btn {% if tab == 'completed' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Completados</a></div></div>
+<div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Equipo</th><th>Tipo</th><th>Título</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+<tbody>{% for r in records %}<tr><td>{{ r.equipment.inventory_code }}</td><td><span class="badge bg-{{ r.type_color }}">{{ r.get_maintenance_type_display }}</span></td><td>{{ r.title }}</td><td>{{ r.scheduled_date|date:"d/M/Y" }}</td><td>{{ r.get_status_display }}</td>
+<td>{% if r.status != 'completed' and request.user.is_captura_role %}<a href="{% url 'maintenance:complete' r.pk %}" class="btn btn-sm btn-success"><i class="bi bi-check"></i></a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No hay mantenimientos para mostrar</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

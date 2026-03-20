@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Auditoría{% endblock %}
+{% block content %}
+<h2 class="page-title mb-4">REGISTRO DE AUDITORÍA</h2>
+<div class="d-flex gap-2 mb-3 flex-wrap">
+<a href="{% url 'accounts:audit_log' %}" class="btn btn-sm {% if not current_action %}text-white{% else %}btn-outline-secondary{% endif %}" {% if not current_action %}style="background:var(--sb-active)"{% endif %}>Todas</a>
+{% for val, label in actions %}<a href="?action={{ val }}" class="btn btn-sm {% if current_action == val %}text-white{% else %}btn-outline-secondary{% endif %}" {% if current_action == val %}style="background:var(--sb-active)"{% endif %}>{{ label }}</a>{% endfor %}</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+<thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Modelo</th><th>Detalle</th><th>IP</th></tr></thead>
+<tbody>{% for l in page_obj %}<tr><td class="small">{{ l.timestamp|date:"d/M/Y H:i" }}</td><td>{{ l.user|default:"Sistema" }}</td><td><span class="badge bg-light text-dark">{{ l.get_action_display }}</span></td><td class="small text-muted">{{ l.model_name }}</td><td class="small">{{ l.object_repr|truncatewords:8 }}</td><td class="small text-muted font-monospace">{{ l.ip_address|default:"-" }}</td></tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">Sin registros</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

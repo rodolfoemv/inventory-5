@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'network:vlan_list' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>VLANs</a></div>
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card p-0 overflow-hidden">
+    <div class="p-4" style="background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff">
+      <h5 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-2"></i>{{ title }}</h5>
+    </div>
+    <div class="p-4">
+      <form method="post">{% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-4"><label class="form-label fw-semibold small">ID de VLAN *</label>{{ form.vlan_id }}</div>
+          <div class="col-md-8"><label class="form-label fw-semibold small">Nombre *</label>{{ form.name }}</div>
+          <div class="col-md-6"><label class="form-label fw-semibold small">Subred</label>{{ form.subnet }}</div>
+          <div class="col-md-6"><label class="form-label fw-semibold small">Gateway</label>{{ form.gateway }}</div>
+          <div class="col-md-10"><label class="form-label fw-semibold small">Descripción / Propósito</label>{{ form.description }}</div>
+          <div class="col-md-2"><label class="form-label fw-semibold small">Color</label>{{ form.color }}</div>
+          <div class="col-12 d-flex align-items-center gap-2">{{ form.is_active }}<label class="form-check-label fw-semibold small">VLAN activa</label></div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn text-white fw-semibold" style="background:#6366f1"><i class="bi bi-save me-2"></i>Guardar</button>
+          <a href="{% url 'network:vlan_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div></div>
+{% endblock %}

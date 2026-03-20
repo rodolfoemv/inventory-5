@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'network:switch_list' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Switches</a></div>
+<div class="row justify-content-center"><div class="col-lg-9">
+  <div class="card p-0 overflow-hidden">
+    <div class="p-4" style="background:linear-gradient(135deg,#0d9488,#0369a1);color:#fff">
+      <h5 class="fw-bold mb-0"><i class="bi bi-hdd-network me-2"></i>{{ title }}</h5>
+    </div>
+    <div class="p-4">
+      <form method="post">{% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label fw-semibold small">Nombre *</label>{{ form.name }}</div>
+          <div class="col-md-6"><label class="form-label fw-semibold small">Hostname</label>{{ form.hostname }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">IP de Gestión *</label>{{ form.ip_address }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">MAC Address</label>{{ form.mac_address }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">No. Serie</label>{{ form.serial_number }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Marca</label>{{ form.brand }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Modelo</label>{{ form.model }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Firmware</label>{{ form.firmware }}</div>
+          <div class="col-md-3"><label class="form-label fw-semibold small">Puertos Cobre</label>{{ form.total_ports }}</div>
+          <div class="col-md-3"><label class="form-label fw-semibold small">Puertos SFP</label>{{ form.total_sfp }}</div>
+          <div class="col-md-3"><label class="form-label fw-semibold small">Estado</label>{{ form.status }}</div>
+          <div class="col-md-3"><label class="form-label fw-semibold small">Fecha Instalación</label>{{ form.installed_at }}</div>
+          <div class="col-md-6"><label class="form-label fw-semibold small">Ubicación *</label>{{ form.location }}</div>
+          <div class="col-md-6"><label class="form-label fw-semibold small">Edificio</label>{{ form.building }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Piso</label>{{ form.floor }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Rack / Gabinete</label>{{ form.rack }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Unidad de Rack</label>{{ form.rack_unit }}</div>
+          <div class="col-12"><hr><h6 class="fw-bold mt-2" style="color:#0d9488"><i class="bi bi-terminal me-1"></i>Credenciales SSH</h6></div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Usuario SSH</label>{{ form.ssh_username }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Contraseña SSH</label>{{ form.ssh_password }}</div>
+          <div class="col-md-4"><label class="form-label fw-semibold small">Puerto SSH</label>{{ form.ssh_port }}</div>
+          <div class="col-12"><label class="form-label fw-semibold small">Notas</label>{{ form.notes }}</div>
+        </div>
+        <!-- Auto-fill desde switch si ya tiene sync -->
+        {% if switch and switch.last_sync and switch.sync_status == "ok" %}
+        <div class="alert alert-info py-2 px-3 small mb-3 d-flex align-items-center gap-2">
+          <i class="bi bi-info-circle"></i>
+          <span>Este switch fue sincronizado el {{ switch.last_sync|date:"d/M/Y H:i" }}.
+          Los campos de hardware se rellenaron automáticamente con los datos reales.</span>
+        </div>
+        {% endif %}
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn text-white fw-semibold" style="background:#0d9488"><i class="bi bi-save me-2"></i>Guardar</button>
+          <a href="{% url 'network:switch_list' %}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div></div>
+{% endblock %}

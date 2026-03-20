@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Correcciones{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div><h2 class="page-title" style="color:#ff9800">CORRECCIONES DE INVENTARIO</h2>
+  <p class="page-subtitle">Solicitudes de corrección de datos capturados</p></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-warning">{{ stats_corr.pending }}</div><small class="text-muted">Pendientes</small></div></div>
+  <div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-info">{{ stats_corr.in_review }}</div><small class="text-muted">En Revisión</small></div></div>
+  <div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-success">{{ stats_corr.approved }}</div><small class="text-muted">Aprobadas</small></div></div>
+  <div class="col"><div class="stat-card p-3 text-center"><div class="fs-4 fw-bold text-danger">{{ stats_corr.rejected }}</div><small class="text-muted">Rechazadas</small></div></div>
+</div>
+<div class="card p-3 mb-3"><form method="get" class="row g-2">
+  <div class="col-md-4"><select name="status" class="form-select">
+    <option value="">Todos los estados</option>
+    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pendientes</option>
+    <option value="in_review" {% if status_filter == 'in_review' %}selected{% endif %}>En Revisión</option>
+    <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Aprobadas</option>
+    <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rechazadas</option>
+  </select></div>
+  <div class="col-md-2"><button class="btn w-100 text-white" style="background:var(--sb-active)">Filtrar</button></div>
+</form></div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover align-middle mb-0"><thead>
+<tr><th>#</th><th>Equipo</th><th>Campo</th><th>Valor Actual</th><th>Valor Correcto</th><th>Solicitado por</th><th>Estado</th><th>Fecha</th>{% if request.user.is_admin_role %}<th>Acción</th>{% endif %}</tr>
+</thead><tbody>
+{% for c in page_obj %}<tr>
+  <td class="text-muted small">#{{ c.pk }}</td>
+  <td><a href="{% url 'inventory:equipment_detail' c.equipment.pk %}" class="fw-semibold text-decoration-none">{{ c.equipment.inventory_code }}</a><div class="text-muted small">{{ c.equipment.brand }} {{ c.equipment.model }}</div></td>
+  <td><span class="badge bg-light text-dark">{{ c.get_field_name_display }}</span></td>
+  <td class="small text-muted font-monospace">{{ c.original_value|truncatechars:25|default:"(vacío)" }}</td>
+  <td class="small fw-semibold">{{ c.corrected_value|truncatechars:25 }}</td>
+  <td class="small">{{ c.requested_by|default:"-" }}</td>
+  <td><span class="badge bg-{{ c.status_color }}">{{ c.get_status_display }}</span></td>
+  <td class="small text-muted">{{ c.created_at|date:"d/M/Y H:i" }}</td>
+  {% if request.user.is_admin_role %}<td>{% if c.status == 'pending' or c.status == 'in_review' %}<a href="{% url 'inventory:correction_review' c.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye me-1"></i>Revisar</a>{% else %}<span class="text-muted small">—</span>{% endif %}</td>{% endif %}
+</tr>{% empty %}<tr><td colspan="9" class="text-center py-5 text-muted">No hay correcciones</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

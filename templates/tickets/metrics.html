@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Métricas Soporte{% endblock %}
+{% block content %}
+<div class="mb-4"><h2 class="page-title"><i class="bi bi-bar-chart-line me-2"></i>MÉTRICAS DE SOPORTE</h2><p class="page-subtitle">Análisis de rendimiento del equipo de soporte técnico</p></div>
+<div class="row g-3 mb-4">
+<div class="col-lg-3"><div class="stat-card p-3 text-center"><i class="bi bi-bar-chart text-primary d-block mb-1"></i><div class="fs-3 fw-bold text-primary">{{ total }}</div><small class="text-muted">Total Tickets</small></div></div>
+<div class="col-lg-3"><div class="stat-card p-3 text-center"><i class="bi bi-exclamation-triangle text-warning d-block mb-1"></i><div class="fs-3 fw-bold text-warning">{{ open_tickets }}</div><small class="text-muted">Tickets Abiertos</small></div></div>
+<div class="col-lg-3"><div class="stat-card p-3 text-center"><i class="bi bi-clock text-info d-block mb-1"></i><div class="fs-3 fw-bold text-info">{{ avg_resolution }}h</div><small class="text-muted">Tiempo Promedio Resolución</small></div></div>
+<div class="col-lg-3"><div class="stat-card p-3 text-center"><i class="bi bi-star text-warning d-block mb-1"></i><div class="fs-3 fw-bold">{{ avg_sat }}/5</div><small class="text-muted">Satisfacción ({{ sat_count }} votos)</small></div></div>
+</div>
+<div class="card p-3 mb-4"><h6 class="fw-bold" style="color:var(--sb-active)">Cumplimiento de SLA</h6>
+<div class="d-flex justify-content-between small mb-1"><span>{{ sla_pct }}% de tickets dentro del SLA</span><span class="badge bg-success">{{ sla_pct }}%</span></div>
+<div class="progress" style="height:8px"><div class="progress-bar bg-success" style="width:{{ sla_pct }}%"></div></div></div>
+<div class="row g-3 mb-4">
+<div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold"><i class="bi bi-bar-chart me-2"></i>Tickets por Categoría</h6>
+{% for c in by_category %}<div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ c.category|title }}</span><span class="fw-bold">{{ c.count }}</span></div>{% empty %}<p class="text-muted text-center py-3 small">Sin datos disponibles</p>{% endfor %}</div></div>
+<div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold"><i class="bi bi-graph-up me-2"></i>Distribución por Estado</h6>
+{% for s in by_status %}<div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ s.status|title }}</span><span class="fw-bold">{{ s.count }}</span></div>{% empty %}<p class="text-muted text-center py-3 small">Sin datos disponibles</p>{% endfor %}</div></div>
+</div>
+<div class="row g-3 mb-4">
+<div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold"><i class="bi bi-graph-up me-2"></i>Tendencia Mensual</h6>
+{% for m in monthly %}<div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ m.month|date:"M Y" }}</span><span class="fw-bold">{{ m.count }}</span></div>{% empty %}<p class="text-muted text-center py-3 small">Sin datos disponibles</p>{% endfor %}</div></div>
+<div class="col-lg-6"><div class="card p-4"><h6 class="fw-bold"><i class="bi bi-exclamation-triangle me-2"></i>Distribución por Prioridad</h6>
+{% for p in by_priority %}<div class="d-flex justify-content-between small py-1 border-bottom"><span>{{ p.priority|title }}</span><span class="fw-bold">{{ p.count }}</span></div>{% empty %}<p class="text-muted text-center py-3 small">Sin datos disponibles</p>{% endfor %}</div></div>
+</div>
+<div class="card p-4"><h6 class="fw-bold"><i class="bi bi-people me-2"></i>Rendimiento por Ingeniero</h6>
+{% for e in engineers %}<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><span>{{ e }}</span><div><span class="badge bg-primary me-1">{{ e.total_tickets }} total</span><span class="badge bg-success">{{ e.resolved_tickets }} resueltos</span></div></div>{% empty %}<p class="text-muted text-center py-3 small">Sin datos de ingenieros disponibles</p>{% endfor %}</div>
+{% endblock %}

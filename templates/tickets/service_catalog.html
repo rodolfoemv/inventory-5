@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Catálogo de Servicios{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title">Catálogo de Servicios</h2><p class="page-subtitle">Servicios de soporte configurables</p></div>
+<a href="{% url 'tickets:service_create' %}" class="btn btn-sm text-white" style="background:var(--sb-active)"><i class="bi bi-plus me-1"></i>Nuevo Servicio</a></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>Servicio</th><th>Categoría</th><th>SLA (h)</th><th>Prioridad</th><th>Equipo req.</th><th>Activo</th><th></th></tr></thead>
+<tbody>{% for s in services %}<tr>
+<td class="fw-semibold"><i class="bi bi-{{ s.icon }} me-2" style="color:var(--sb-active)"></i>{{ s.name }}</td>
+<td>{{ s.category }}</td><td>{{ s.sla_hours }}h</td>
+<td><span class="badge bg-{{ s.get_default_priority_display|lower }}">{{ s.get_default_priority_display }}</span></td>
+<td>{% if s.requires_equipment %}<i class="bi bi-check-circle text-success"></i>{% else %}-{% endif %}</td>
+<td>{% if s.is_active %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-secondary">No</span>{% endif %}</td>
+<td><a href="{% url 'tickets:service_edit' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a></td></tr>
+{% empty %}<tr><td colspan="7" class="text-center text-muted py-4">Sin servicios configurados</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

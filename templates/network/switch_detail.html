@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block title %}{{ switch.name }}{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'network:switch_list' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Switches</a></div>
+
+<div class="row g-4 mb-4">
+  <!-- Info del switch -->
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <div class="rounded p-3" style="background:rgba(13,148,136,.1)">
+          <i class="bi bi-hdd-network" style="color:#0d9488;font-size:2rem"></i>
+        </div>
+        <div class="flex-grow-1">
+          <h4 class="fw-bold mb-0">{{ switch.name }}</h4>
+          <div class="text-muted small">{{ switch.brand }} {{ switch.model }}</div>
+          <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+            <span class="badge bg-{{ switch.status_color }}">{{ switch.get_status_display }}</span>
+            {% if switch.last_sync %}
+            <span class="badge bg-light text-muted" style="font-size:.65rem">
+              <i class="bi bi-arrow-repeat me-1"></i>Sync: {{ switch.last_sync|date:"d/M/Y H:i" }}
+              {% if switch.sync_status == "ok" %}<i class="bi bi-check-circle text-success ms-1"></i>
+              {% else %}<i class="bi bi-x-circle text-danger ms-1"></i>{% endif %}
+            </span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{% url 'network:switch_update' switch.pk %}" class="btn btn-sm btn-outline-warning">
+            <i class="bi bi-pencil me-1"></i>Editar
+          </a>
+          <a href="{% url 'network:switch_sync' switch.pk %}" class="btn btn-sm text-white"
+             style="background:#0d9488" onclick="return confirm('¿Sincronizar desde el switch via SSH?')">
+            <i class="bi bi-arrow-repeat me-1"></i>Sincronizar
+          </a>
+          {% if switch.last_sync %}
+          <a href="{% url 'network:switch_sync_log' switch.pk %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-journal-text me-1"></i>Log
+          </a>
+          {% endif %}
+          <a href="{% url 'network:switch_qr' switch.pk %}" class="btn btn-sm btn-outline-secondary"
+             target="_blank"><i class="bi bi-qr-code me-1"></i>QR</a>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">IP Gestión</span>
+          <strong class="font-monospace">{{ switch.ip_address }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">MAC</span>
+          <strong class="font-monospace small">{{ switch.mac_address|default:"—" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">Serial</span>
+          <strong class="small">{{ switch.serial_number|default:"—" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">Firmware</span>
+          <strong class="small">{{ switch.firmware|default:"—" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">Ubicación</span>
+          <strong>{{ switch.location }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">Edificio / Piso</span>
+          <strong>{{ switch.building|default:"—" }} / {{ switch.floor|default:"—" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">Rack</span>
+          <strong>{{ switch.rack|default:"—" }} {{ switch.rack_unit }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted small d-block">Instalado</span>
+          <strong>{{ switch.installed_at|date:"d/M/Y"|default:"—" }}</strong></div>
+      </div>
+      {% if switch.notes %}
+      <div class="mt-3 p-2 rounded small" style="background:var(--body-bg)">{{ switch.notes }}</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- QR + VLANs usadas -->
+  <div class="col-lg-4">
+    <div class="card p-4 text-center mb-3">
+      <h6 class="fw-bold mb-3" style="color:#0d9488">CÓDIGO QR</h6>
+      <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR {{ switch.name }}"
+           class="img-fluid mx-auto" style="max-width:160px">
+      <p class="text-muted small mt-2 mb-2">Escanea para ver detalles del switch</p>
+      <a href="{% url 'network:switch_qr' switch.pk %}" target="_blank"
+         class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Ver página QR
+      </a>
+    </div>
+    <div class="card p-3">
+      <h6 class="fw-bold mb-2" style="color:#0d9488">VLANs en este switch</h6>
+      {% for vlan in vlans_usadas %}
+      <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+        <span class="rounded" style="width:10px;height:10px;background:{{ vlan.color }};flex-shrink:0"></span>
+        <span class="fw-semibold small">VLAN {{ vlan.vlan_id }}</span>
+        <span class="text-muted small">{{ vlan.name }}</span>
+        <!-- Indicar si tiene puertos trunk -->
+        {% if vlan.port_assignments.filter.is_tagged %}
+        <span class="badge bg-primary bg-opacity-10 text-primary ms-1" style="font-size:.6rem">TRUNK</span>
+        {% endif %}
+        {% if vlan.subnet %}
+        <span class="badge bg-light text-muted ms-auto small">{{ vlan.subnet }}</span>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="text-muted small text-center py-2">Sin VLANs asignadas</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Leyenda de colores -->
+<div class="card mb-3 p-3">
+  <div class="d-flex flex-wrap gap-3 small align-items-center">
+    <strong class="text-muted">Leyenda:</strong>
+    <span class="d-flex align-items-center gap-1">
+      <span style="width:14px;height:14px;background:#198754;border-radius:3px;display:inline-block"></span>
+      <span>Activo / Access</span>
+    </span>
+    <span class="d-flex align-items-center gap-1">
+      <span style="width:14px;height:14px;background:#0d6efd;border-radius:3px;display:inline-block"></span>
+      <span>Trunk</span>
+    </span>
+    <span class="d-flex align-items-center gap-1">
+      <span style="width:14px;height:14px;background:#ffc107;border-radius:3px;display:inline-block"></span>
+      <span>Uplink</span>
+    </span>
+    <span class="d-flex align-items-center gap-1">
+      <span style="width:14px;height:14px;background:#6366f1;border-radius:3px;display:inline-block"></span>
+      <span>SFP Activo</span>
+    </span>
+    <span class="d-flex align-items-center gap-1">
+      <span style="width:14px;height:14px;background:#dee2e6;border-radius:3px;display:inline-block"></span>
+      <span>Libre / Inactivo</span>
+    </span>
+    <span class="d-flex align-items-center gap-1">
+      <span class="badge bg-primary" style="font-size:.6rem">T</span>
+      <span>Tagged (Trunk)</span>
+    </span>
+    <span class="d-flex align-items-center gap-1">
+      <span class="badge bg-success" style="font-size:.6rem">U</span>
+      <span>Untagged (Access)</span>
+    </span>
+  </div>
+</div>
+
+<!-- Mapa visual de puertos -->
+<div class="card mb-4">
+  <div class="card-header bg-transparent py-3 d-flex justify-content-between align-items-center">
+    <h6 class="fw-bold mb-0" style="color:#0d9488">
+      <i class="bi bi-grid me-2"></i>MAPA DE PUERTOS
+    </h6>
+    <small class="text-muted">Haz clic en un puerto para editarlo</small>
+  </div>
+  <div class="card-body">
+    <!-- Puertos Cobre -->
+    <h6 class="small text-muted mb-2 fw-semibold">PUERTOS COBRE ({{ copper_ports.count }}/{{ switch.total_ports }})</h6>
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      {% for port in copper_ports %}
+      {% with tagged_vlans=port.vlan_assignments.all %}
+      <a href="{% url 'network:port_edit' switch.pk port.pk %}"
+         class="text-decoration-none"
+         title="{{ port.port_label }}{% if port.connected_device %}: {{ port.connected_device }}{% endif %} | Modo: {{ port.get_mode_display }}{% for a in tagged_vlans %} | VLAN {{ a.vlan.vlan_id }}{% if a.is_tagged %} (T){% else %} (U){% endif %}{% endfor %}">
+        <div style="width:56px;border-radius:.5rem;overflow:hidden;
+             border:2px solid {% if port.is_uplink %}#ffc107{% elif port.mode == "trunk" %}#0d6efd{% elif port.is_active %}#198754{% else %}#dee2e6{% endif %};
+             box-shadow:{% if port.is_active %}0 2px 6px rgba(0,0,0,.15){% else %}none{% endif %}">
+          <!-- Barra de color superior -->
+          <div style="background:{% if port.is_uplink %}#ffc107{% elif port.mode == "trunk" %}#0d6efd{% elif port.is_active %}#198754{% else %}#dee2e6{% endif %};
+               padding:5px 4px;text-align:center">
+            {% if port.medium == "Fiber" %}
+            <i class="bi bi-lightning-charge"
+               style="color:{% if port.is_active or port.is_uplink %}#fff{% else %}#adb5bd{% endif %};font-size:.9rem"></i>
+            {% else %}
+            <i class="bi bi-ethernet"
+               style="color:{% if port.is_active or port.is_uplink %}#fff{% else %}#adb5bd{% endif %};font-size:.9rem"></i>
+            {% endif %}
+            {% if port.is_active %}
+            <span style="width:6px;height:6px;background:#90ee90;border-radius:50%;display:inline-block;margin-left:2px;vertical-align:middle"></span>
+            {% endif %}
+          </div>
+          <!-- Etiqueta del puerto -->
+          <div style="background:#f8f9fa;padding:2px 3px;text-align:center">
+            <span style="font-size:.6rem;font-weight:700;color:#495057">{{ port.port_label }}</span>
+          </div>
+          <!-- VLANs asignadas con etiqueta T/U -->
+          {% for a in tagged_vlans %}
+          <div style="background:{{ a.vlan.color }}22;padding:1px 3px;text-align:center;
+               border-top:1px solid {{ a.vlan.color }}33">
+            <span style="font-size:.55rem;color:{{ a.vlan.color }};font-weight:600">
+              V{{ a.vlan.vlan_id }}
+              <span class="badge" style="font-size:.5rem;padding:.1em .3em;
+                background:{% if a.is_tagged %}#0d6efd{% else %}#198754{% endif %};color:#fff">
+                {% if a.is_tagged %}T{% else %}U{% endif %}
+              </span>
+            </span>
+          </div>
+          {% endfor %}
+          <!-- Indicador de velocidad si está activo -->
+          {% if port.is_active and port.speed %}
+          <div style="background:#e8f5e9;padding:1px 3px;text-align:center">
+            <span style="font-size:.5rem;color:#2e7d32">{{ port.speed }}</span>
+          </div>
+          {% endif %}
+        </div>
+      </a>
+      {% endwith %}
+      {% endfor %}
+    </div>
+
+    <!-- Puertos SFP -->
+    {% if sfp_ports %}
+    <h6 class="small text-muted mb-2 fw-semibold">PUERTOS SFP ({{ sfp_ports.count }})</h6>
+    <div class="d-flex flex-wrap gap-2">
+      {% for port in sfp_ports %}
+      {% with tagged_vlans=port.vlan_assignments.all %}
+      <a href="{% url 'network:port_edit' switch.pk port.pk %}"
+         class="text-decoration-none"
+         title="{{ port.port_label }}{% if port.connected_device %}: {{ port.connected_device }}{% endif %}{% for a in tagged_vlans %} | VLAN {{ a.vlan.vlan_id }}{% if a.is_tagged %} (T){% else %} (U){% endif %}{% endfor %}">
+        <div style="width:62px;border-radius:.5rem;overflow:hidden;
+             border:2px solid {% if port.is_active %}#6366f1{% else %}#dee2e6{% endif %};
+             box-shadow:{% if port.is_active %}0 2px 6px rgba(0,0,0,.15){% else %}none{% endif %}">
+          <div style="background:{% if port.is_active %}#6366f1{% else %}#dee2e6{% endif %};
+               padding:5px 4px;text-align:center">
+            <i class="bi bi-lightning"
+               style="color:{% if port.is_active %}#fff{% else %}#adb5bd{% endif %};font-size:.9rem"></i>
+            {% if port.is_active %}
+            <span style="width:6px;height:6px;background:#90ee90;border-radius:50%;display:inline-block;margin-left:2px;vertical-align:middle"></span>
+            {% endif %}
+          </div>
+          <div style="background:#f8f9fa;padding:2px 3px;text-align:center">
+            <span style="font-size:.6rem;font-weight:700;color:#495057">{{ port.port_label }}</span>
+          </div>
+          {% for a in tagged_vlans %}
+          <div style="background:{{ a.vlan.color }}22;padding:1px 3px;text-align:center">
+            <span style="font-size:.55rem;color:{{ a.vlan.color }};font-weight:600">
+              V{{ a.vlan.vlan_id }}
+              <span class="badge" style="font-size:.5rem;padding:.1em .3em;
+                background:{% if a.is_tagged %}#0d6efd{% else %}#198754{% endif %};color:#fff">
+                {% if a.is_tagged %}T{% else %}U{% endif %}
+              </span>
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      </a>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Tabla detalle de puertos activos -->
+<div class="card">
+  <div class="card-header bg-transparent py-3">
+    <h6 class="fw-bold mb-0" style="color:#0d9488">
+      <i class="bi bi-table me-2"></i>DETALLE DE PUERTOS ACTIVOS
+    </h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead>
+        <tr>
+          <th>Puerto</th><th>Estado</th><th>Tipo</th><th>Modo</th>
+          <th>VLANs (T=Tagged / U=Untagged)</th>
+          <th>Velocidad</th><th>Dúplex</th><th>Medio</th><th>MAC Address</th><th>Dispositivo / Descripción</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for port in copper_ports %}{% if port.is_active or port.is_uplink or port.vlan_assignments.exists %}
+        <tr>
+          <td class="fw-semibold font-monospace">{{ port.port_label }}</td>
+          <td>
+            {% if port.is_active %}
+            <span class="badge bg-success"><i class="bi bi-circle-fill me-1" style="font-size:.5rem"></i>Activo</span>
+            {% else %}
+            <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </td>
+          <td><span class="badge bg-light text-dark">{{ port.get_port_type_display }}</span></td>
+          <td><span class="badge bg-{{ port.status_color }}">{{ port.get_mode_display }}</span></td>
+          <td>
+            {% for a in port.vlan_assignments.all %}
+            <span class="badge me-1"
+              style="background:{{ a.vlan.color }}22;color:{{ a.vlan.color }};
+                     border:1px solid {{ a.vlan.color }}">
+              VLAN {{ a.vlan.vlan_id }}
+              <span style="background:{% if a.is_tagged %}#0d6efd{% else %}#198754{% endif %};
+                color:#fff;padding:.1em .3em;border-radius:.2rem;font-size:.65rem;margin-left:.2rem">
+                {% if a.is_tagged %}T{% else %}U{% endif %}
+              </span>
+            </span>
+            {% empty %}<span class="text-muted">—</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% if port.speed %}
+            <span class="badge bg-success bg-opacity-10 text-success">{{ port.speed }}</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td class="small text-muted">{{ port.duplex|default:"—" }}</td>
+          <td>
+            {% if port.medium == "Fiber" %}
+            <span class="badge bg-info bg-opacity-10 text-info"><i class="bi bi-lightning-charge me-1"></i>Fibra</span>
+            {% elif port.medium == "Copper" %}
+            <span class="badge bg-light text-dark"><i class="bi bi-ethernet me-1"></i>RJ45</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if port.connected_mac %}
+            <span class="font-monospace" style="font-size:.7rem">{{ port.connected_mac }}</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if port.connected_device %}
+            <span class="fw-semibold small">{{ port.connected_device }}</span>
+            {% endif %}
+            {% if port.description and port.description != port.port_label %}
+            <span class="text-muted small d-block">{{ port.description }}</span>
+            {% endif %}
+            {% if not port.connected_device and not port.description %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'network:port_edit' switch.pk port.pk %}"
+               class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-pencil"></i>
+            </a>
+          </td>
+        </tr>
+        {% endif %}{% endfor %}
+        {% for port in sfp_ports %}{% if port.is_active or port.vlan_assignments.exists %}
+        <tr>
+          <td class="fw-semibold font-monospace">{{ port.port_label }}</td>
+          <td><span class="badge bg-light text-dark">{{ port.get_port_type_display }}</span></td>
+          <td><span class="badge bg-{{ port.status_color }}">{{ port.get_mode_display }}</span></td>
+          <td>
+            {% for a in port.vlan_assignments.all %}
+            <span class="badge me-1"
+              style="background:{{ a.vlan.color }}22;color:{{ a.vlan.color }};
+                     border:1px solid {{ a.vlan.color }}">
+              VLAN {{ a.vlan.vlan_id }}
+              <span style="background:{% if a.is_tagged %}#0d6efd{% else %}#198754{% endif %};
+                color:#fff;padding:.1em .3em;border-radius:.2rem;font-size:.65rem;margin-left:.2rem">
+                {% if a.is_tagged %}T{% else %}U{% endif %}
+              </span>
+            </span>
+            {% empty %}<span class="text-muted">—</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% if port.speed %}
+            <span class="badge bg-success bg-opacity-10 text-success">{{ port.speed }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if port.connected_mac %}
+            <span class="font-monospace" style="font-size:.7rem">{{ port.connected_mac }}</span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if port.connected_device %}
+            <span class="fw-semibold small">{{ port.connected_device }}</span>
+            {% endif %}
+            {% if port.description and port.description != port.port_label %}
+            <span class="text-muted small d-block">{{ port.description }}</span>
+            {% endif %}
+            {% if not port.connected_device and not port.description %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'network:port_edit' switch.pk port.pk %}"
+               class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-pencil"></i>
+            </a>
+          </td>
+        </tr>
+        {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

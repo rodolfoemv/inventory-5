@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Importar Equipos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div><h2 class="page-title" style="color:#e91e8c">IMPORTACION MASIVA</h2>
+  <p class="page-subtitle">Carga equipos con validacion previa de errores</p></div>
+  <a href="{% url 'imports:download_template' %}" class="btn btn-sm text-white" style="background:#0d9488">
+    <i class="bi bi-file-earmark-excel me-1"></i>Descargar Plantilla Excel</a>
+</div>
+<div class="card p-4 mb-4" style="background:rgba(13,148,136,.04);border:1px solid rgba(13,148,136,.2)">
+  <h6 class="fw-bold mb-3" style="color:#0d9488"><i class="bi bi-info-circle me-1"></i>Instrucciones</h6>
+  <div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="d-flex gap-2">
+      <span class="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0" style="background:#0d9488;width:26px;height:26px;font-weight:700">1</span>
+      <div><div class="fw-semibold small">Descarga la plantilla</div>
+      <small class="text-muted">Excel con todos los campos, instrucciones y ejemplos</small></div>
+    </div></div>
+    <div class="col-md-4"><div class="d-flex gap-2">
+      <span class="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0" style="background:#0d9488;width:26px;height:26px;font-weight:700">2</span>
+      <div><div class="fw-semibold small">Llena los datos y valida</div>
+      <small class="text-muted">Sube el archivo para revisar errores antes de importar</small></div>
+    </div></div>
+    <div class="col-md-4"><div class="d-flex gap-2">
+      <span class="rounded-circle text-white d-flex align-items-center justify-content-center flex-shrink-0" style="background:#0d9488;width:26px;height:26px;font-weight:700">3</span>
+      <div><div class="fw-semibold small">Confirma la importacion</div>
+      <small class="text-muted">Solo se importan las filas validas</small></div>
+    </div></div>
+  </div>
+  <div class="row g-2">
+    <div class="col-md-6">
+      <p class="fw-semibold small mb-1 text-danger"><i class="bi bi-asterisk me-1"></i>Campos requeridos:</p>
+      <div class="d-flex flex-wrap gap-1">
+        <span class="badge" style="background:rgba(220,38,38,.1);color:#dc2626;border:1px solid rgba(220,38,38,.3)">inventario</span>
+        <span class="badge" style="background:rgba(220,38,38,.1);color:#dc2626;border:1px solid rgba(220,38,38,.3)">marca</span>
+        <span class="badge" style="background:rgba(220,38,38,.1);color:#dc2626;border:1px solid rgba(220,38,38,.3)">modelo</span>
+        <span class="badge" style="background:rgba(220,38,38,.1);color:#dc2626;border:1px solid rgba(220,38,38,.3)">serie</span>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <p class="fw-semibold small mb-1 text-muted">Campos opcionales:</p>
+      <div class="d-flex flex-wrap gap-1">
+        <span class="badge bg-light text-muted border">categoria</span>
+        <span class="badge bg-light text-muted border">estado</span>
+        <span class="badge bg-light text-muted border">condicion</span>
+        <span class="badge bg-light text-muted border">ubicacion</span>
+        <span class="badge bg-light text-muted border">departamento</span>
+        <span class="badge bg-light text-muted border">fecha_compra</span>
+        <span class="badge bg-light text-muted border">precio_compra</span>
+        <span class="badge bg-light text-muted border">garantia_vence</span>
+        <span class="badge bg-light text-muted border">numero_factura</span>
+        <span class="badge bg-light text-muted border">descripcion</span>
+        <span class="badge bg-light text-muted border">notas</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="card p-4 mb-4">
+  <h6 class="fw-semibold mb-3"><i class="bi bi-upload me-2"></i>Cargar y Validar Archivo</h6>
+  <form method="post" enctype="multipart/form-data" id="uploadForm">{% csrf_token %}
+    <input type="hidden" name="action" value="validate">
+    <div class="border rounded p-4 text-center mb-3" style="border-style:dashed !important;border-color:#0d9488 !important;background:rgba(13,148,136,.03)">
+      <i class="bi bi-cloud-arrow-up" style="font-size:2.5rem;color:#0d9488"></i>
+      <p class="text-muted mt-2 mb-2">Haz clic o arrastra tu archivo aqui</p>
+      <input type="file" name="file" accept=".csv,.xls,.xlsx" class="form-control mx-auto" style="max-width:350px" required id="fileInput">
+      <small class="text-muted d-block mt-2">CSV o Excel (.xlsx / .xls) - max 5MB</small>
+      <div id="fileInfo" class="mt-2" style="display:none">
+        <span class="badge text-white" style="background:#0d9488"><i class="bi bi-file-earmark-check me-1"></i><span id="fileName"></span></span>
+      </div>
+    </div>
+    <button type="submit" class="btn text-white fw-semibold px-4" style="background:#e91e8c" id="submitBtn">
+      <i class="bi bi-shield-check me-2"></i>Validar Archivo
+    </button>
+  </form>
+</div>
+{% if logs %}
+<div class="card">
+  <div class="card-header bg-transparent fw-bold small py-3" style="color:#0d9488">
+    <i class="bi bi-clock-history me-1"></i>Importaciones Recientes
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small"><thead>
+      <tr><th>Archivo</th><th class="text-center">Total</th><th class="text-center text-success">Exitosos</th><th class="text-center text-danger">Errores</th><th>Fecha</th></tr>
+    </thead><tbody>
+    {% for l in logs %}<tr>
+      <td><i class="bi bi-file-earmark-spreadsheet text-success me-1"></i>{{ l.filename }}</td>
+      <td class="text-center">{{ l.rows_total }}</td>
+      <td class="text-center fw-bold text-success">{{ l.rows_success }}</td>
+      <td class="text-center fw-bold text-danger">{{ l.rows_error }}</td>
+      <td class="text-muted">{{ l.created_at|date:"d/M/Y H:i" }}</td>
+    </tr>{% endfor %}
+    </tbody></table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('fileInput').addEventListener('change',function(){
+  var info=document.getElementById('fileInfo');
+  var name=document.getElementById('fileName');
+  if(this.files.length){name.textContent=this.files[0].name;info.style.display='block';}
+});
+document.getElementById('uploadForm').addEventListener('submit',function(){
+  var btn=document.getElementById('submitBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span>Validando...';
+});
+</script>
+{% endblock %}

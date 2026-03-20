@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load inventory_tags %}
+{% block title %}Solicitar Corrección — {{ equipment.inventory_code }}{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'inventory:equipment_detail' equipment.pk %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Volver al equipo</a></div>
+<div class="row justify-content-center"><div class="col-lg-8"><div class="card p-0 overflow-hidden">
+  <div class="p-4" style="background:linear-gradient(135deg,#ff9800,#f57c00);color:#fff">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-circle d-flex align-items-center justify-content-center" style="width:52px;height:52px;background:rgba(255,255,255,.2)"><i class="bi bi-pencil-square fs-4"></i></div>
+      <div><h5 class="fw-bold mb-0">Solicitar Corrección de Datos</h5><small class="opacity-75">{{ equipment.inventory_code }} — {{ equipment.brand }} {{ equipment.model }}</small></div>
+    </div>
+  </div>
+  <div class="p-4">
+    <div class="rounded p-3 mb-4" style="background:var(--body-bg)">
+      <div class="row g-2 small">
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Código</span><strong>{{ equipment.inventory_code }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Marca</span><strong>{{ equipment.brand|default:"—" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Modelo</span><strong>{{ equipment.model|default:"—" }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">No. Serie</span><strong>{{ equipment.serial_number|default:"—" }}</strong></div>
+      </div>
+    </div>
+    <form method="post">{% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Campo a corregir <span class="text-danger">*</span></label>
+        <select name="field_name" id="fieldSelect" class="form-select" required onchange="updateOriginalValue(this)">
+          <option value="">— Selecciona el campo —</option>
+          {% for key, label in correctable_fields %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="mb-3" id="originalBlock" style="display:none">
+        <label class="form-label fw-semibold text-muted">Valor actual registrado</label>
+        <div id="originalValue" class="form-control bg-light text-muted font-monospace" style="min-height:38px">(selecciona un campo)</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Valor correcto <span class="text-danger">*</span></label>
+        <input type="text" name="corrected_value" class="form-control" placeholder="Escribe el valor correcto" required>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Motivo de la corrección <span class="text-danger">*</span></label>
+        <textarea name="reason" class="form-control" rows="3" placeholder="Explica por qué el dato actual es incorrecto..." required></textarea>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn text-white fw-semibold" style="background:#ff9800"><i class="bi bi-send me-2"></i>Enviar Solicitud</button>
+        <a href="{% url 'inventory:equipment_detail' equipment.pk %}" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div></div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const fieldValues = { {% for key, label in correctable_fields %}'{{ key }}': '{{ equipment|get_field_value:key|default:"" }}',{% endfor %} };
+function updateOriginalValue(sel) {
+  const block = document.getElementById('originalBlock');
+  const display = document.getElementById('originalValue');
+  if (sel.value) { block.style.display='block'; display.textContent=fieldValues[sel.value]||'(vacío)'; }
+  else { block.style.display='none'; }
+}
+</script>
+{% endblock %}

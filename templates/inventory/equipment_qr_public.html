@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ equipment.inventory_code }} | Equipo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body{background:#f0f2f5;font-family:"Segoe UI",sans-serif;padding:1rem}
+    .eq-card{background:#fff;border-radius:1.25rem;box-shadow:0 4px 20px rgba(0,0,0,.1);max-width:500px;margin:0 auto;overflow:hidden}
+    .eq-header{background:linear-gradient(135deg,#0d9488,#0369a1);color:#fff;padding:1.5rem}
+    .field-row{display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid #f1f5f9}
+    .field-row:last-child{border-bottom:none}
+    .status-badge{display:inline-block;padding:.3em .8em;border-radius:.5rem;font-weight:600;font-size:.8rem}
+  </style>
+</head>
+<body>
+<div class="eq-card">
+  <div class="eq-header">
+    <div class="d-flex align-items-center gap-3">
+      <div class="rounded-circle d-flex align-items-center justify-content-center"
+           style="width:52px;height:52px;background:rgba(255,255,255,.2);font-size:1.5rem">
+        <i class="bi bi-display"></i>
+      </div>
+      <div>
+        <h5 class="fw-bold mb-0">{{ equipment.inventory_code }}</h5>
+        <small class="opacity-75">{{ equipment.brand }} {{ equipment.model }}</small>
+      </div>
+    </div>
+  </div>
+  <div class="p-4">
+    <div class="field-row"><span class="text-muted small">No. Inventario</span><strong class="font-monospace">{{ equipment.inventory_code }}</strong></div>
+    <div class="field-row"><span class="text-muted small">Marca</span><strong>{{ equipment.brand|default:"—" }}</strong></div>
+    <div class="field-row"><span class="text-muted small">Modelo</span><strong>{{ equipment.model|default:"—" }}</strong></div>
+    <div class="field-row"><span class="text-muted small">No. Serie</span><strong class="font-monospace">{{ equipment.serial_number|default:"—" }}</strong></div>
+    <div class="field-row"><span class="text-muted small">Categoría</span><strong>{{ equipment.category|default:"—" }}</strong></div>
+    <div class="field-row"><span class="text-muted small">Estado</span>
+      <span class="status-badge
+        {% if equipment.status == "available" %}bg-success text-white
+        {% elif equipment.status == "assigned" %}bg-primary text-white
+        {% elif equipment.status == "maintenance" %}bg-warning text-dark
+        {% else %}bg-secondary text-white{% endif %}">
+        {{ equipment.get_status_display }}
+      </span>
+    </div>
+    {% if equipment.assigned_to %}
+    <div class="field-row"><span class="text-muted small">Asignado a</span><strong>{{ equipment.assigned_to.get_full_name|default:equipment.assigned_to }}</strong></div>
+    {% endif %}
+    {% if equipment.assigned_department %}
+    <div class="field-row"><span class="text-muted small">Departamento</span><strong>{{ equipment.assigned_department }}</strong></div>
+    {% endif %}
+    {% if equipment.location or equipment.location_text %}
+    <div class="field-row"><span class="text-muted small">Ubicación</span><strong>{{ equipment.location|default:equipment.location_text }}</strong></div>
+    {% endif %}
+    {% if equipment.warranty_expiry %}
+    <div class="field-row"><span class="text-muted small">Garantía hasta</span><strong>{{ equipment.warranty_expiry|date:"d/M/Y" }}</strong></div>
+    {% endif %}
+  </div>
+  <div class="p-3 text-center" style="background:#f8f9fa;border-top:1px solid #e2e8f0">
+    <small class="text-muted">Sistema de Inventario &mdash; {{ equipment.updated_at|date:"d/M/Y H:i" }}</small>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

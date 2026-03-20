@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Base de Conocimiento{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title"><i class="bi bi-journal-text me-2"></i>BASE DE CONOCIMIENTO</h2><p class="page-subtitle">Artículos de ayuda y soluciones frecuentes</p></div>
+{% if request.user.is_captura_role %}<a href="{% url 'knowledge:create' %}" class="btn btn-sm text-white" style="background:var(--sb-active)"><i class="bi bi-plus me-1"></i>Nuevo Artículo</a>{% endif %}</div>
+<div class="card p-3 mb-3"><form method="get" class="row g-2">
+<div class="col-md-8"><input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar artículos por título, contenido o etiquetas..."></div>
+<div class="col-md-3"><select name="category" class="form-select"><option value="">Todas las categorías</option>{% for c in categories %}<option value="{{ c.pk }}" {% if cat_filter == c.pk|slugify %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="col-md-1"><button class="btn w-100 text-white" style="background:var(--sb-active)"><i class="bi bi-search"></i></button></div></form></div>
+<div class="row g-3 mb-4">{% for c in categories %}
+<div class="col-6 col-md"><div class="stat-card p-3 text-center"><i class="bi {{ c.icon }}" style="font-size:1.5rem;color:var(--sb-active)"></i><div class="small fw-semibold mt-1">{{ c.name }}</div><span class="badge bg-light text-dark">{{ c.article_count }}</span></div></div>{% endfor %}</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0">
+<thead><tr><th>Título</th><th>Categoría</th><th>Autor</th><th>Vistas</th><th>Actualizado</th></tr></thead>
+<tbody>{% for a in articles %}<tr>
+<td><a href="{% url 'knowledge:detail' a.pk %}" class="fw-semibold text-decoration-none">{{ a.title }}</a>
+{% for tag in a.tags_list %}<span class="badge bg-light text-muted ms-1" style="font-size:.6rem">{{ tag }}</span>{% endfor %}</td>
+<td><span class="badge bg-light text-dark">{{ a.category }}</span></td>
+<td class="small">{{ a.author|default:"-" }}</td><td class="small">{{ a.views_count }}</td><td class="small text-muted">{{ a.updated_at|date:"d/M/Y" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-center py-5"><i class="bi bi-book" style="font-size:2.5rem;color:var(--muted)"></i><p class="text-muted mt-2">No se encontraron artículos</p></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

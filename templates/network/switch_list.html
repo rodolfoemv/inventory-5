@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Switches{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <h2 class="page-title" style="color:#0d9488">GESTIÓN DE SWITCHES</h2>
+    <p class="page-subtitle">TP-Link JetStream — Control de puertos y VLANs</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'network:vlan_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-diagram-3 me-1"></i>VLANs</a>
+    <a href="{% url 'network:switch_create' %}" class="btn btn-sm text-white" style="background:#0d9488"><i class="bi bi-plus-lg me-1"></i>Nuevo Switch</a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card p-3 text-center">
+    <i class="bi bi-hdd-network" style="color:#0d9488;font-size:1.5rem"></i>
+    <div class="fs-3 fw-bold mt-1" style="color:#0d9488">{{ stats.total }}</div>
+    <small class="text-muted">Total Switches</small>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card p-3 text-center">
+    <i class="bi bi-check-circle text-success;font-size:1.5rem"></i>
+    <div class="fs-3 fw-bold mt-1 text-success">{{ stats.activos }}</div>
+    <small class="text-muted">Activos</small>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card p-3 text-center">
+    <i class="bi bi-exclamation-triangle text-danger" style="font-size:1.5rem"></i>
+    <div class="fs-3 fw-bold mt-1 text-danger">{{ stats.falla }}</div>
+    <small class="text-muted">Con Falla</small>
+  </div></div>
+  <div class="col-6 col-md-3"><div class="stat-card p-3 text-center">
+    <i class="bi bi-diagram-3" style="color:#6366f1;font-size:1.5rem"></i>
+    <div class="fs-3 fw-bold mt-1" style="color:#6366f1">{{ stats.vlans }}</div>
+    <small class="text-muted">VLANs activas</small>
+  </div></div>
+</div>
+
+<!-- Filtros -->
+<div class="card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <div class="input-group">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" name="q" class="form-control" placeholder="Nombre, IP, ubicación..." value="{{ q }}">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">Todos los estados</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button class="btn w-100 text-white" style="background:#0d9488"><i class="bi bi-filter me-1"></i>Filtrar</button>
+      <a href="{% url 'network:switch_list' %}" class="btn btn-outline-secondary">✕</a>
+    </div>
+  </form>
+</div>
+
+<!-- Tabla -->
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Switch</th>
+          <th>IP Gestión</th>
+          <th>Ubicación</th>
+          <th>Modelo</th>
+          <th class="text-center">Puertos</th>
+          <th class="text-center">Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sw in page_obj %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ sw.name }}</div>
+            {% if sw.hostname %}<small class="text-muted">{{ sw.hostname }}</small>{% endif %}
+          </td>
+          <td class="font-monospace">{{ sw.ip_address }}</td>
+          <td>
+            {{ sw.location }}
+            {% if sw.building %}<small class="text-muted d-block">{{ sw.building }}{% if sw.floor %} — Piso {{ sw.floor }}{% endif %}</small>{% endif %}
+          </td>
+          <td><small>{{ sw.brand }} {{ sw.model }}</small></td>
+          <td class="text-center">
+            <div class="d-flex align-items-center justify-content-center gap-1">
+              <span class="text-success fw-bold">{{ sw.port_used }}</span>
+              <span class="text-muted">/</span>
+              <span>{{ sw.total_ports }}</span>
+            </div>
+            <div class="progress mt-1" style="height:4px;width:60px;margin:0 auto">
+              {% if sw.total_ports %}
+              <div class="progress-bar bg-success" style="width:{% widthratio sw.port_used sw.total_ports 100 %}%"></div>
+              {% endif %}
+            </div>
+          </td>
+          <td class="text-center">
+            <span class="badge bg-{{ sw.status_color }}">{{ sw.get_status_display }}</span>
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{% url 'network:switch_detail' sw.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+              <a href="{% url 'network:switch_qr' sw.pk %}" class="btn btn-sm btn-outline-secondary" target="_blank"><i class="bi bi-qr-code"></i></a>
+              <a href="{% url 'network:switch_update' sw.pk %}" class="btn btn-sm btn-outline-warning"><i class="bi bi-pencil"></i></a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center py-5 text-muted">
+          <i class="bi bi-hdd-network" style="font-size:2.5rem"></i>
+          <p class="mt-2">No hay switches registrados</p>
+          <a href="{% url 'network:switch_create' %}" class="btn btn-sm text-white" style="background:#0d9488">Registrar primer switch</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer d-flex justify-content-center py-3">
+    <nav><ul class="pagination pagination-sm mb-0">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}">&laquo;</a></li>{% endif %}
+      {% for n in page_obj.paginator.page_range %}
+        {% if page_obj.number == n %}<li class="page-item active"><span class="page-link">{{ n }}</span></li>
+        {% elif n > page_obj.number|add:"-3" and n < page_obj.number|add:"3" %}<li class="page-item"><a class="page-link" href="?page={{ n }}&q={{ q }}">{{ n }}</a></li>{% endif %}
+      {% endfor %}
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}">&raquo;</a></li>{% endif %}
+    </ul></nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

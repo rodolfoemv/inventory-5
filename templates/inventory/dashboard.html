@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div><h2 class="page-title">PANEL DE CONTROL</h2><p class="page-subtitle">Bienvenido, {{ request.user }}</p></div>
+  <div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{% now "l, j \d\e F \d\e Y" %}</div>
+</div>
+
+<!-- ── Tarjetas de equipos ── -->
+<div class="row g-3 mb-2">
+  <div class="col-6 col-lg-2"><div class="stat-card p-3">
+    <i class="bi bi-display" style="color:var(--sb-active)"></i>
+    <div class="fs-3 fw-bold" style="color:var(--sb-active)">{{ stats.total }}</div>
+    <small class="text-muted">Total Equipos</small>
+  </div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card p-3">
+    <i class="bi bi-check-circle text-success"></i>
+    <div class="fs-3 fw-bold text-success">{{ stats.available }}</div>
+    <small class="text-muted">Disponibles</small>
+  </div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card p-3">
+    <i class="bi bi-person-check text-primary"></i>
+    <div class="fs-3 fw-bold text-primary">{{ stats.assigned }}</div>
+    <small class="text-muted">Asignados</small>
+  </div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card p-3">
+    <i class="bi bi-tools text-warning"></i>
+    <div class="fs-3 fw-bold text-warning">{{ stats.maintenance }}</div>
+    <small class="text-muted">Mantenimiento</small>
+  </div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card p-3">
+    <i class="bi bi-people text-info"></i>
+    <div class="fs-3 fw-bold text-info">{{ stats.active_users }}</div>
+    <small class="text-muted">Usuarios Activos</small>
+  </div></div>
+  <div class="col-6 col-lg-2"><div class="stat-card p-3">
+    <i class="bi bi-person text-secondary"></i>
+    <div class="fs-3 fw-bold text-secondary">{{ stats.total_users }}</div>
+    <small class="text-muted">Total Usuarios</small>
+  </div></div>
+</div>
+
+<!-- ── Alerta correcciones ── -->
+{% if pending_corrections > 0 %}
+<div class="alert alert-warning d-flex align-items-center gap-2 mb-3 py-2">
+  <i class="bi bi-pencil-square"></i>
+  <span>Hay <strong>{{ pending_corrections }}</strong> corrección(es) pendiente(s).</span>
+  <a href="{% url 'inventory:correction_list' %}" class="btn btn-sm btn-warning ms-auto">Revisar</a>
+</div>
+{% endif %}
+
+<!-- ── Tickets de HOY ── -->
+<div class="card mb-4">
+  <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+    <h6 class="fw-bold mb-0" style="color:var(--sb-active)">
+      <i class="bi bi-ticket-perforated me-2"></i>TICKETS DE HOY
+      <span class="badge bg-light text-muted ms-2" style="font-size:.7rem">{{ today|date:"d/M/Y" }}</span>
+    </h6>
+    <a href="{% url 'tickets:list' %}" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+  </div>
+  <div class="card-body py-3">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(13,148,136,.07)">
+          <div class="fs-2 fw-bold" style="color:var(--sb-active)">{{ ticket_stats_hoy.total }}</div>
+          <small class="text-muted">Registrados hoy</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(13,110,253,.07)">
+          <div class="fs-2 fw-bold text-primary">{{ ticket_stats_hoy.abiertos }}</div>
+          <small class="text-muted">Abiertos</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(255,193,7,.1)">
+          <div class="fs-2 fw-bold text-warning">{{ ticket_stats_hoy.en_progreso }}</div>
+          <small class="text-muted">En Progreso</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(25,135,84,.07)">
+          <div class="fs-2 fw-bold text-success">{{ ticket_stats_hoy.resueltos }}</div>
+          <small class="text-muted">Resueltos</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(13,202,240,.07)">
+          <div class="fs-2 fw-bold text-info">{{ ticket_stats_hoy.portal }}</div>
+          <small class="text-muted">Desde Portal</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Tickets del MES ── -->
+<div class="card mb-4">
+  <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+    <h6 class="fw-bold mb-0" style="color:var(--sb-active)">
+      <i class="bi bi-bar-chart-line me-2"></i>TICKETS ACUMULADOS DEL MES
+      <span class="badge bg-light text-muted ms-2" style="font-size:.7rem">{{ first_day|date:"d/M" }} — {{ today|date:"d/M/Y" }}</span>
+    </h6>
+    <a href="{% url 'tickets:metrics' %}" class="btn btn-sm btn-outline-secondary">Ver métricas</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 text-center mb-4">
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(13,148,136,.07)">
+          <div class="fs-2 fw-bold" style="color:var(--sb-active)">{{ ticket_stats_mes.total }}</div>
+          <small class="text-muted">Total del mes</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(25,135,84,.07)">
+          <div class="fs-2 fw-bold text-success">{{ ticket_stats_mes.resueltos }}</div>
+          <small class="text-muted">Resueltos</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(255,193,7,.1)">
+          <div class="fs-2 fw-bold text-warning">{{ ticket_stats_mes.abiertos }}</div>
+          <small class="text-muted">Pendientes</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(220,53,69,.07)">
+          <div class="fs-2 fw-bold text-danger">{{ ticket_stats_mes.sla_breach }}</div>
+          <small class="text-muted">SLA Excedido</small>
+        </div>
+      </div>
+      <div class="col-6 col-md">
+        <div class="p-3 rounded" style="background:rgba(13,202,240,.07)">
+          <div class="fs-2 fw-bold text-info">{{ ticket_stats_mes.portal }}</div>
+          <small class="text-muted">Desde Portal</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráfica de barras últimos 14 días -->
+    <h6 class="fw-semibold small mb-3 text-muted">ÚLTIMOS 14 DÍAS</h6>
+    <div class="d-flex align-items-end gap-1" style="height:80px">
+      {% for d in tickets_chart %}
+      <div class="flex-fill d-flex flex-column align-items-center gap-1" style="min-width:0"
+           title="{{ d.dia }}: {{ d.total }} tickets, {{ d.resueltos }} resueltos">
+        <div class="w-100 rounded-top position-relative" style="background:var(--sb-active);opacity:.85;
+             height:{% if d.total > 0 %}{% widthratio d.total 1 1 %}{% else %}2{% endif %}px;
+             min-height:2px;max-height:60px;
+             height:calc({% if tickets_chart %}{% widthratio d.total 20 60 %}{% else %}2{% endif %}px)">
+        </div>
+        <span style="font-size:.5rem;color:var(--muted);white-space:nowrap">{{ d.dia }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <!-- Leyenda numérica simplificada -->
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      {% for d in tickets_chart %}
+      {% if d.total > 0 %}
+      <span class="badge bg-light text-dark" style="font-size:.65rem">
+        {{ d.dia }}: <strong>{{ d.total }}</strong>
+        {% if d.resueltos > 0 %}<span class="text-success">({{ d.resueltos }}✓)</span>{% endif %}
+      </span>
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <!-- Tickets por categoría del mes -->
+    {% if tickets_por_categoria %}
+    <h6 class="fw-semibold small mb-2 mt-4 text-muted">POR CATEGORÍA ESTE MES</h6>
+    {% for cat in tickets_por_categoria %}
+    <div class="d-flex align-items-center gap-2 mb-2">
+      <span class="small" style="min-width:160px">{{ cat.label }}</span>
+      <div class="flex-fill rounded" style="background:var(--body-bg);height:18px;position:relative">
+        <div class="rounded h-100" style="background:var(--sb-active);opacity:.8;
+             width:{% if ticket_stats_mes.total %}{% widthratio cat.total ticket_stats_mes.total 100 %}{% else %}0{% endif %}%"></div>
+      </div>
+      <span class="fw-bold small" style="min-width:30px;text-align:right">{{ cat.total }}</span>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── Tabla por categoría de equipos ── -->
+<div class="card mb-4">
+  <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+    <h6 class="fw-bold mb-0" style="color:var(--sb-active)">
+      <i class="bi bi-grid-3x3-gap me-2"></i>EQUIPOS POR CATEGORÍA
+    </h6>
+    <div class="d-flex gap-2">
+      <span class="badge bg-success bg-opacity-10 text-success px-2 py-1"><i class="bi bi-check-circle me-1"></i>Disponible</span>
+      <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1"><i class="bi bi-person-check me-1"></i>Asignado</span>
+      <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1"><i class="bi bi-tools me-1"></i>Mantenimiento</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Categoría</th>
+          <th class="text-center">Total</th>
+          <th class="text-center text-success">Disponibles</th>
+          <th class="text-center text-primary">Asignados</th>
+          <th class="text-center text-warning">Mantenimiento</th>
+          <th>Distribución</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cat in categories_data %}
+        <tr>
+          <td><div class="d-flex align-items-center gap-2">
+            <i class="bi {{ cat.icon }}" style="color:var(--sb-active)"></i>
+            <a href="{% url 'inventory:equipment_list' %}?category={{ cat.pk }}" class="text-decoration-none fw-semibold">{{ cat.name }}</a>
+          </div></td>
+          <td class="text-center fw-bold">{{ cat.total }}</td>
+          <td class="text-center text-success fw-semibold">{{ cat.available }}</td>
+          <td class="text-center text-primary fw-semibold">{{ cat.assigned }}</td>
+          <td class="text-center text-warning fw-semibold">{{ cat.maintenance }}</td>
+          <td style="min-width:120px">
+            <div class="d-flex rounded overflow-hidden" style="height:8px">
+              {% if cat.total > 0 %}
+              <div class="bg-success" style="width:{% widthratio cat.available cat.total 100 %}%"></div>
+              <div class="bg-primary" style="width:{% widthratio cat.assigned cat.total 100 %}%"></div>
+              <div class="bg-warning" style="width:{% widthratio cat.maintenance cat.total 100 %}%"></div>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Sin equipos registrados</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if stats.total > 0 %}
+      <tfoot class="table-light fw-bold">
+        <tr>
+          <td>TOTAL</td>
+          <td class="text-center">{{ stats.total }}</td>
+          <td class="text-center text-success">{{ stats.available }}</td>
+          <td class="text-center text-primary">{{ stats.assigned }}</td>
+          <td class="text-center text-warning">{{ stats.maintenance }}</td>
+          <td>
+            <div class="d-flex rounded overflow-hidden" style="height:8px">
+              <div class="bg-success" style="width:{% widthratio stats.available stats.total 100 %}%"></div>
+              <div class="bg-primary"  style="width:{% widthratio stats.assigned  stats.total 100 %}%"></div>
+              <div class="bg-warning"  style="width:{% widthratio stats.maintenance stats.total 100 %}%"></div>
+            </div>
+          </td>
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</div>
+
+<!-- ── Actividad + Garantías + Accesos rápidos ── -->
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-activity me-2"></i>ACTIVIDAD RECIENTE</h6>
+      {% for a in recent_activity %}
+      <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+        <i class="bi {{ a.icon }} text-{{ a.color }}"></i>
+        <small>{{ a.message|truncatewords:10 }}</small>
+        <small class="text-muted ms-auto">{{ a.timestamp|timesince }}</small>
+      </div>
+      {% empty %}
+      <p class="text-muted text-center py-3">No hay actividad reciente</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-shield-exclamation me-2"></i>GARANTÍAS POR VENCER</h6>
+      {% for eq in warranty_alert %}
+      <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+        <i class="bi bi-shield-check text-warning"></i>
+        <div>
+          <small class="fw-semibold">{{ eq.inventory_code }}</small>
+          <small class="text-muted d-block">{{ eq.brand }} {{ eq.model }}</small>
+        </div>
+        <span class="badge bg-warning ms-auto">{{ eq.warranty_expiry|date:"d/M/Y" }}</span>
+      </div>
+      {% empty %}
+      <p class="text-muted text-center py-3"><i class="bi bi-shield-check text-success"></i> Sin garantías por vencer</p>
+      {% endfor %}
+      <hr class="mt-3">
+      <div class="row g-2 text-center mt-1">
+        <div class="col-4">
+          <a href="{% url 'portal:home' %}" class="text-decoration-none">
+            <div class="p-2 rounded" style="background:var(--sb-active-bg)">
+              <i class="bi bi-headset" style="color:var(--sb-active);font-size:1.4rem"></i>
+              <div class="small fw-semibold mt-1" style="color:var(--sb-active)">Portal</div>
+            </div>
+          </a>
+        </div>
+        <div class="col-4">
+          <a href="{% url 'inventory:correction_list' %}" class="text-decoration-none">
+            <div class="p-2 rounded" style="background:rgba(255,152,0,.08)">
+              <i class="bi bi-pencil-square" style="color:#ff9800;font-size:1.4rem"></i>
+              <div class="small fw-semibold mt-1" style="color:#ff9800">Correcciones</div>
+            </div>
+          </a>
+        </div>
+        <div class="col-4">
+          <a href="{% url 'reports:dashboard' %}" class="text-decoration-none">
+            <div class="p-2 rounded" style="background:rgba(233,30,140,.08)">
+              <i class="bi bi-file-earmark-bar-graph" style="color:#e91e8c;font-size:1.4rem"></i>
+              <div class="small fw-semibold mt-1" style="color:#e91e8c">Reportes</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

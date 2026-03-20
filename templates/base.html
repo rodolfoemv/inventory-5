@@ -1,0 +1,120 @@
+{% load static humanize %}
+<!DOCTYPE html>
+<html lang="es" data-theme="{{ request.user.theme|default:'light' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Dashboard{% endblock %} | Inventario v3</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+    :root{--sb-w:220px;--sb-bg:#f8f9fc;--sb-text:#4a5568;--sb-active:#0d9488;--sb-active-bg:rgba(13,148,136,.08);--top-h:56px;--body-bg:#f0f2f5;--card-bg:#fff;--text:#1a202c;--muted:#6b7280}
+    [data-theme="cyberpunk"]{--sb-bg:#0f0f1a;--sb-text:#a0aec0;--sb-active:#00e5ff;--sb-active-bg:rgba(0,229,255,.1);--body-bg:#121225;--card-bg:#1a1a2e;--text:#e2e8f0;--muted:#a0aec0}
+    [data-theme="dark"]{--sb-bg:#1e1e2d;--sb-text:#a0aec0;--sb-active:#6366f1;--sb-active-bg:rgba(99,102,241,.1);--body-bg:#151521;--card-bg:#1e1e2d;--text:#e2e8f0;--muted:#a0aec0}
+    *{box-sizing:border-box}body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--body-bg);color:var(--text);margin:0}
+    .sidebar{position:fixed;top:0;left:0;width:var(--sb-w);height:100vh;background:var(--sb-bg);border-right:1px solid rgba(0,0,0,.06);overflow-y:auto;z-index:1050;transition:transform .3s}
+    .sidebar .brand{padding:1rem 1.2rem;font-weight:700;font-size:.85rem;display:flex;align-items:center;gap:.5rem;color:var(--sb-active)}
+    .sidebar .nav-section{padding:.6rem 1.2rem .2rem;font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600}
+    .sidebar .nav-link{display:flex;align-items:center;gap:.6rem;padding:.55rem 1.2rem;font-size:.82rem;color:var(--sb-text);text-decoration:none;border-radius:0;transition:all .15s}
+    .sidebar .nav-link:hover{background:var(--sb-active-bg);color:var(--sb-active)}
+    .sidebar .nav-link.active{background:var(--sb-active-bg);color:var(--sb-active);font-weight:600;border-left:3px solid var(--sb-active)}
+    .sidebar .nav-link i{width:20px;text-align:center;font-size:.95rem}
+    .main{margin-left:var(--sb-w);min-height:100vh}
+    .topbar{height:var(--top-h);background:var(--card-bg);border-bottom:1px solid rgba(0,0,0,.06);display:flex;align-items:center;justify-content:flex-end;padding:0 1.5rem;position:sticky;top:0;z-index:1040;gap:1rem}
+    .content{padding:1.5rem}
+    .card,.table-card{background:var(--card-bg);border:1px solid rgba(0,0,0,.06);border-radius:.75rem}
+    .stat-card{border:1px solid rgba(0,0,0,.04);border-radius:.75rem;background:var(--card-bg);transition:transform .15s}
+    .stat-card:hover{transform:translateY(-1px)}
+    .page-title{font-size:1.5rem;font-weight:800;color:var(--sb-active);text-transform:uppercase;letter-spacing:.5px}
+    .page-subtitle{color:var(--muted);font-size:.85rem}
+    .badge-status{font-size:.7rem;padding:.3em .7em;border-radius:4px;font-weight:600}
+    .table{color:var(--text)}
+    .table th{color:var(--sb-active);font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;font-weight:700;border-bottom:2px solid rgba(0,0,0,.06)}
+    @media(max-width:991px){.sidebar{transform:translateX(-100%)}.sidebar.show{transform:translateX(0)}.main{margin-left:0}.topbar{padding:0 .75rem}.topbar .btn-hamburger{width:42px;height:42px;border-radius:.5rem;background:var(--sb-active);color:#fff;border:none;display:flex;align-items:center;justify-content:center;font-size:1.3rem}.topbar-brand{font-weight:700;font-size:.9rem;color:var(--sb-active)}.topbar .theme-btn{display:none}}@media(min-width:992px){.btn-hamburger{display:none!important}}
+    .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1045}
+    .overlay.show{display:block}
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<aside class="sidebar" id="sidebar">
+    <div class="brand"><i class="bi bi-grid-3x3-gap-fill"></i> Navigation</div>
+    <nav>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'inventory:dashboard' %}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+        <a class="nav-link {% if 'equipment' in request.resolver_match.url_name|default:'' %}active{% endif %}" href="{% url 'inventory:equipment_list' %}"><i class="bi bi-display"></i> Inventario</a>
+        {% if request.user.is_admin_role %}
+        <a class="nav-link {% if request.resolver_match.namespace == 'accounts' and 'user' in request.resolver_match.url_name|default:'' %}active{% endif %}" href="{% url 'accounts:user_list' %}"><i class="bi bi-people"></i> Usuarios</a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'qr_scanner' %}active{% endif %}" href="{% url 'inventory:qr_scanner' %}"><i class="bi bi-qr-code-scan"></i> Escáner QR</a>
+        <a class="nav-link" href="{% url 'portal:home' %}" target="_blank"><i class="bi bi-headset"></i> Portal Soporte</a>
+        <a class="nav-link {% if request.resolver_match.namespace == 'network' %}active{% endif %}" href="{% url 'network:switch_list' %}"><i class="bi bi-hdd-network"></i> Switches / VLANs</a>
+        {% if request.user.is_captura_role %}
+        <a class="nav-link {% if request.resolver_match.namespace == 'imports' %}active{% endif %}" href="{% url 'imports:import_view' %}"><i class="bi bi-upload"></i> Importar</a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.namespace == 'maintenance' %}active{% endif %}" href="{% url 'maintenance:list' %}"><i class="bi bi-tools"></i> Mantenimientos</a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'list' and request.resolver_match.namespace == 'tickets' %}active{% endif %}" href="{% url 'tickets:list' %}"><i class="bi bi-ticket-perforated"></i> Tickets Soporte</a>
+        {% if request.user.is_support_engineer %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'pool' %}active{% endif %}" href="{% url 'tickets:pool' %}"><i class="bi bi-people-fill"></i> Pool de Trabajo</a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'metrics' %}active{% endif %}" href="{% url 'tickets:metrics' %}"><i class="bi bi-bar-chart-line"></i> Métricas Soporte</a>
+        <a class="nav-link {% if request.resolver_match.namespace == 'knowledge' %}active{% endif %}" href="{% url 'knowledge:list' %}"><i class="bi bi-journal-text"></i> Base Conocimiento</a>
+        {% if request.user.is_admin_role or request.user.role == 'corrector' %}
+        <a class="nav-link {% if request.resolver_match.url_name == 'correction_list' %}active{% endif %}" href="{% url 'inventory:correction_list' %}"><i class="bi bi-pencil-square"></i> Correcciones</a>
+        {% endif %}
+        <a class="nav-link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}" href="{% url 'reports:dashboard' %}"><i class="bi bi-file-earmark-bar-graph"></i> Reportes</a>
+    </nav>
+    {% if request.user.is_authenticated %}
+    <div style="position:absolute;bottom:0;left:0;right:0;padding:1rem 1.2rem;border-top:1px solid rgba(0,0,0,.06)">
+        <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center" style="width:32px;height:32px"><i class="bi bi-person" style="color:var(--sb-active)"></i></div>
+            <div><div style="font-size:.8rem;font-weight:600;color:var(--text)">{{ request.user }}</div><small style="color:var(--muted);font-size:.7rem">{{ request.user.get_role_display }}</small></div>
+        </div>
+    </div>
+    {% endif %}
+</aside>
+<div class="overlay" id="overlay" onclick="toggleSB()"></div>
+<div class="main">
+    <div class="topbar">
+        <button class="btn-hamburger" onclick="toggleSB()" aria-label="Menu"><i class="bi bi-list"></i></button><span class="topbar-brand ms-2 d-lg-none">Inventario</span>
+        <div class="d-flex align-items-center gap-3">
+            <button class="btn btn-sm btn-outline-secondary theme-btn" onclick="toggleTheme()" title="Cambiar tema">
+                <i class="bi bi-moon-stars"></i> Modo Cyberpunk
+            </button>
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                    <i class="bi bi-person-circle"></i> {{ request.user }}
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{% url 'accounts:profile' %}"><i class="bi bi-person me-2"></i>Mi Perfil</a></li>
+                    {% if request.user.is_admin_role %}
+                    <li><a class="dropdown-item" href="{% url 'accounts:audit_log' %}"><i class="bi bi-journal me-2"></i>Auditoría</a></li>
+                    <li><a class="dropdown-item" href="{% url 'tickets:service_catalog' %}"><i class="bi bi-list-check me-2"></i>Catálogo Servicios</a></li>
+                    <li><a class="dropdown-item" href="{% url 'tickets:specialties' %}"><i class="bi bi-people me-2"></i>Especialidades</a></li>
+                    <li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-gear me-2"></i>Admin</a></li>
+                    {% endif %}
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item text-danger" href="{% url 'accounts:logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Cerrar Sesión</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="content">
+        {% if messages %}{% for m in messages %}<div class="alert alert-{{ m.tags }} alert-dismissible fade show py-2" role="alert"><small>{{ m }}</small><button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}
+        {% block content %}{% endblock %}
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function toggleSB(){document.getElementById('sidebar').classList.toggle('show');document.getElementById('overlay').classList.toggle('show')}
+function toggleTheme(){
+    const html=document.documentElement;
+    const themes=['light','cyberpunk','dark'];
+    let idx=themes.indexOf(html.dataset.theme||'light');
+    const next=themes[(idx+1)%themes.length];
+    html.dataset.theme=next;
+    fetch('{% url "accounts:toggle_theme" %}',{method:'POST',headers:{'X-CSRFToken':'{{ csrf_token }}','Content-Type':'application/x-www-form-urlencoded'},body:'theme='+next});
+}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

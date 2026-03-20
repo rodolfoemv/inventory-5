@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Reportes{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title">GENERADOR DE REPORTES</h2><p class="page-subtitle">Genera reportes inteligentes con análisis de IA</p></div>
+<div class="text-muted small"><i class="bi bi-calendar3 me-1"></i>{% now "j \d\e F \d\e Y" %}</div></div>
+<div class="row g-4">
+<div class="col-lg-5">
+<div class="card p-4 mb-4"><h6 class="fw-bold" style="color:var(--sb-active)">TIPO DE REPORTE</h6>
+<div class="list-group">
+<div class="list-group-item active border-0 rounded mb-1" style="background:var(--sb-active-bg);color:var(--sb-active)"><i class="bi bi-display me-2"></i><strong>Inventario de Equipos</strong><br><small>Listado completo de equipos con estadísticas</small></div>
+<div class="list-group-item border-0 rounded mb-1"><i class="bi bi-arrow-left-right me-2"></i><strong>Historial de Asignaciones</strong><br><small>Movimientos y cambios de asignación</small></div>
+<div class="list-group-item border-0 rounded"><i class="bi bi-bar-chart me-2"></i><strong>Estadísticas Mensuales</strong><br><small>Análisis y tendencias del mes</small></div>
+</div></div>
+<div class="card p-4 mb-4"><h6 class="fw-bold" style="color:var(--sb-active)">FORMATO</h6><select class="form-select"><option>Resumen Ejecutivo</option><option>Detallado</option></select></div>
+<button class="btn w-100 text-white fw-semibold py-2" style="background:#e91e8c"><i class="bi bi-file-earmark-bar-graph me-2"></i>Generar Reporte</button>
+</div>
+<div class="col-lg-7">
+<div class="card p-4 mb-4" style="min-height:200px"><h6 class="fw-bold" style="color:var(--sb-active)">VISTA PREVIA</h6>
+<div class="text-center py-5"><i class="bi bi-file-earmark-text" style="font-size:3rem;color:var(--muted)"></i><p class="text-muted mt-2">Selecciona un tipo de reporte y haz clic en "Generar Reporte"</p><small class="text-muted">Los reportes son generados con inteligencia artificial</small></div>
+<hr><small class="text-muted">O usa los botones de "Exportar a PDF" para descargar reportes directamente</small>
+</div>
+</div></div>
+<div class="row g-3">
+<div class="col-lg-5"><div class="card p-4"><h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-file-earmark-spreadsheet me-2"></i>EXPORTAR A EXCEL</h6>
+<p class="text-muted small">Descarga datos en formato Excel para análisis personalizado</p>
+<div class="d-flex gap-2 flex-wrap">
+<a href="{% url 'reports:export_inventory_csv' %}" class="btn btn-sm btn-outline-success"><i class="bi bi-display me-1"></i>Inventario</a>
+<a href="{% url 'reports:export_assignments_csv' %}" class="btn btn-sm btn-outline-warning"><i class="bi bi-arrow-left-right me-1"></i>Asignaciones</a>
+<a href="{% url 'reports:export_maintenance_csv' %}" class="btn btn-sm btn-outline-info"><i class="bi bi-tools me-1"></i>Mantenimientos</a>
+</div></div></div>
+<div class="col-lg-5"><div class="card p-4"><h6 class="fw-bold" style="color:var(--sb-active)"><i class="bi bi-file-earmark-pdf me-2"></i>EXPORTAR A PDF</h6>
+<p class="text-muted small">Descarga reportes en formato PDF para archivo o impresión</p>
+<div class="d-flex gap-2 flex-wrap">
+<a href="{% url 'reports:export_inventory_pdf' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-display me-1"></i>Inventario</a>
+<a href="#" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left-right me-1"></i>Asignaciones</a>
+<a href="#" class="btn btn-sm btn-outline-secondary"><i class="bi bi-tools me-1"></i>Mantenimientos</a>
+<a href="#" class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart me-1"></i>Estadísticas</a>
+</div></div></div>
+<div class="col-lg-2"><div class="card p-3 text-center"><div class="fs-4 fw-bold" style="color:var(--sb-active)">{{ equipment_count }}</div><small class="text-muted">Equipos</small>
+<div class="fs-4 fw-bold" style="color:var(--sb-active)">{{ user_count }}</div><small class="text-muted">Usuarios</small></div></div>
+</div>
+{% endblock %}

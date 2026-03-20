@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Pool de Trabajo{% endblock %}
+{% block content %}
+<h2 class="page-title mb-4"><i class="bi bi-people-fill me-2"></i>Pool de Trabajo</h2>
+<div class="row g-4">
+<div class="col-lg-6"><div class="card"><div class="card-header bg-transparent fw-bold" style="color:var(--sb-active)">Tickets Sin Asignar ({{ unassigned|length }})</div>
+<div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>#</th><th>Título</th><th>Prioridad</th><th>Creado</th><th></th></tr></thead>
+<tbody>{% for t in unassigned %}<tr>
+<td class="fw-semibold">{{ t.number }}</td><td>{{ t.title|truncatewords:5 }}</td>
+<td><span class="badge bg-{{ t.priority_color }}">{{ t.get_priority_display }}</span></td>
+<td class="small">{{ t.created_at|date:"d/M H:i" }}</td>
+<td><a href="{% url 'tickets:take' t.pk %}" class="btn btn-sm btn-success"><i class="bi bi-hand-index me-1"></i>Tomar</a></td></tr>
+{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No hay tickets pendientes</td></tr>{% endfor %}</tbody></table></div></div></div>
+<div class="col-lg-6"><div class="card"><div class="card-header bg-transparent fw-bold" style="color:var(--sb-active)">Mis Tickets Asignados ({{ my_tickets|length }})</div>
+<div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>#</th><th>Título</th><th>Estado</th><th></th></tr></thead>
+<tbody>{% for t in my_tickets %}<tr>
+<td class="fw-semibold">{{ t.number }}</td><td>{{ t.title|truncatewords:5 }}</td>
+<td><span class="badge bg-{{ t.status_color }}">{{ t.get_status_display }}</span></td>
+<td><a href="{% url 'tickets:detail' t.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a></td></tr>
+{% empty %}<tr><td colspan="4" class="text-center text-muted py-4">Sin tickets asignados</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>{% endblock %}

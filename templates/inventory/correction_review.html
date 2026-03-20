@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Revisar Corrección #{{ correction.pk }}{% endblock %}
+{% block content %}
+<div class="mb-3"><a href="{% url 'inventory:correction_list' %}" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Volver a correcciones</a></div>
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card mb-4 overflow-hidden">
+    <div class="p-4" style="background:linear-gradient(135deg,#1a1f36,#2d3561);color:#fff">
+      <h5 class="fw-bold mb-1">Revisión de Corrección #{{ correction.pk }}</h5>
+      <small class="opacity-75">Solicitada por {{ correction.requested_by|default:"Desconocido" }} el {{ correction.created_at|date:"d/M/Y H:i" }}</small>
+    </div>
+    <div class="p-4">
+      <div class="d-flex align-items-center gap-3 p-3 rounded mb-4" style="background:var(--body-bg)">
+        <i class="bi bi-display" style="color:var(--sb-active);font-size:2rem"></i>
+        <div>
+          <a href="{% url 'inventory:equipment_detail' correction.equipment.pk %}" class="fw-bold text-decoration-none fs-6">{{ correction.equipment.inventory_code }}</a>
+          <div class="text-muted small">{{ correction.equipment.brand }} {{ correction.equipment.model }} — S/N: {{ correction.equipment.serial_number }}</div>
+        </div>
+        <span class="badge bg-{{ correction.status_color }} ms-auto">{{ correction.get_status_display }}</span>
+      </div>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6"><div class="card border-danger h-100">
+          <div class="card-header bg-danger bg-opacity-10 text-danger fw-semibold small"><i class="bi bi-x-circle me-1"></i>VALOR ACTUAL</div>
+          <div class="card-body"><div class="text-muted small mb-1">Campo: <strong>{{ correction.get_field_name_display }}</strong></div>
+          <div class="font-monospace p-2 rounded" style="background:var(--body-bg)">{{ correction.original_value|default:"(vacío)" }}</div></div>
+        </div></div>
+        <div class="col-md-6"><div class="card border-success h-100">
+          <div class="card-header bg-success bg-opacity-10 text-success fw-semibold small"><i class="bi bi-check-circle me-1"></i>VALOR PROPUESTO</div>
+          <div class="card-body"><div class="text-muted small mb-1">Campo: <strong>{{ correction.get_field_name_display }}</strong></div>
+          <div class="font-monospace p-2 rounded fw-bold" style="background:var(--body-bg)">{{ correction.corrected_value }}</div></div>
+        </div></div>
+      </div>
+      <div class="p-3 rounded mb-4" style="background:var(--body-bg)">
+        <div class="small text-muted mb-1">Motivo:</div><p class="mb-0">{{ correction.reason }}</p>
+      </div>
+      {% if correction.status == 'pending' or correction.status == 'in_review' %}
+      <form method="post">{% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Notas de revisión</label>
+          <textarea name="review_notes" class="form-control" rows="3" placeholder="Comentario sobre tu decisión..."></textarea>
+        </div>
+        <div class="d-flex gap-3">
+          <button type="submit" name="action" value="approve" class="btn btn-success fw-semibold flex-fill" onclick="return confirm('¿Aprobar y aplicar esta corrección?')"><i class="bi bi-check-circle me-2"></i>Aprobar y Aplicar</button>
+          <button type="submit" name="action" value="reject" class="btn btn-danger fw-semibold flex-fill" onclick="return confirm('¿Rechazar esta corrección?')"><i class="bi bi-x-circle me-2"></i>Rechazar</button>
+        </div>
+      </form>
+      {% else %}
+      <div class="alert alert-secondary">Esta corrección ya fue <strong>{{ correction.get_status_display }}</strong> por {{ correction.reviewed_by|default:"Desconocido" }} el {{ correction.reviewed_at|date:"d/M/Y H:i" }}.{% if correction.review_notes %}<br><span class="text-muted small">{{ correction.review_notes }}</span>{% endif %}</div>
+      {% endif %}
+    </div>
+  </div>
+</div></div>
+{% endblock %}

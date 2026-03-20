@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Inventario{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+<div><h2 class="page-title">INVENTARIO DE EQUIPOS</h2><p class="page-subtitle">{{ total }} equipos encontrados</p></div>
+<div class="d-flex gap-2">
+<a href="{% url 'reports:export_inventory_csv' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-qr-code me-1"></i>Exportar QR</a>
+{% if request.user.is_captura_role %}<a href="{% url 'inventory:equipment_create' %}" class="btn btn-sm text-white" style="background:var(--sb-active)"><i class="bi bi-plus-lg me-1"></i>Nuevo Equipo</a>{% endif %}
+</div></div>
+<div class="card p-3 mb-3">
+<form method="get" class="row g-2 align-items-end">
+<div class="col-md-6">{{ form.q }}</div>
+<div class="col-md-2">{{ form.status }}</div>
+<div class="col-md-2"><select name="brand" class="form-select"><option value="">Todas las marcas</option>{% for b in brands %}<option value="{{ b }}" {% if request.GET.brand == b %}selected{% endif %}>{{ b }}</option>{% endfor %}</select></div>
+<div class="col-md-2"><button class="btn btn-sm w-100 text-white" style="background:var(--sb-active)"><i class="bi bi-search"></i> Filtrar</button></div>
+</form></div>
+<div class="card">
+{% if page_obj.object_list %}
+<div class="table-responsive"><table class="table table-hover align-middle mb-0">
+<thead><tr><th>Foto</th><th>Código</th><th>Nombre</th><th>Marca/Modelo</th><th>Estado</th><th>Asignado a</th><th></th></tr></thead>
+<tbody>{% for eq in page_obj %}
+<tr><td>{% if eq.photo %}<img src="{{ eq.photo.url }}" style="width:36px;height:36px;border-radius:8px;object-fit:cover">{% else %}<div class="bg-light d-flex align-items-center justify-content-center" style="width:36px;height:36px;border-radius:8px"><i class="bi bi-display text-muted"></i></div>{% endif %}</td>
+<td><a href="{% url 'inventory:equipment_detail' eq.pk %}" class="fw-semibold text-decoration-none">{{ eq.inventory_code }}</a></td>
+<td>{{ eq.name|truncatewords:4 }}</td><td class="text-muted small">{{ eq.brand }} {{ eq.model }}</td>
+<td><span class="badge bg-{{ eq.status_color }} bg-opacity-10 text-{{ eq.status_color }} badge-status">{{ eq.get_status_display }}</span></td>
+<td>{{ eq.assigned_to|default:"-" }}</td>
+<td><a href="{% url 'inventory:equipment_detail' eq.pk %}" class="btn btn-sm btn-light"><i class="bi bi-eye"></i></a></td></tr>
+{% endfor %}</tbody></table></div>
+{% else %}<div class="text-center py-5"><i class="bi bi-display" style="font-size:3rem;color:var(--muted)"></i><p class="text-muted mt-2">No se encontraron equipos</p>
+{% if request.user.is_captura_role %}<a href="{% url 'inventory:equipment_create' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-plus me-1"></i>Registrar primer equipo</a>{% endif %}</div>{% endif %}
+{% if page_obj.has_other_pages %}<div class="card-footer bg-white d-flex justify-content-center py-3"><nav><ul class="pagination pagination-sm mb-0">
+{% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo;</a></li>{% endif %}
+{% for n in page_obj.paginator.page_range %}{% if page_obj.number == n %}<li class="page-item active"><span class="page-link">{{ n }}</span></li>{% elif n > page_obj.number|add:"-3" and n < page_obj.number|add:"3" %}<li class="page-item"><a class="page-link" href="?page={{ n }}">{{ n }}</a></li>{% endif %}{% endfor %}
+{% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">&raquo;</a></li>{% endif %}
+</ul></nav></div>{% endif %}
+</div>{% endblock %}

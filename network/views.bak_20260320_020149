@@ -1,0 +1,208 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.http import HttpResponse, JsonResponse
+from django.core.paginator import Paginator
+from django.db.models import Q, Count
+
+from .models import Switch, SwitchPort, VLAN, PortVLANAssignment
+from .forms import SwitchForm, VLANForm, SwitchPortForm
+
+
+# ── SWITCHES ──────────────────────────────────────────────────────────────────
+@login_required
+def switch_list(request):
+    qs = Switch.objects.annotate(
+        port_used=Count('ports', filter=Q(ports__is_active=True))
+    ).order_by('name')
+    q = request.GET.get('q', '')
+    if q:
+        qs = qs.filter(Q(name__icontains=q) | Q(ip_address__icontains=q) |
+                       Q(location__icontains=q) | Q(serial_number__icontains=q))
+    status = request.GET.get('status', '')
+    if status:
+        qs = qs.filter(status=status)
+
+    stats = {
+        'total':    Switch.objects.count(),
+        'activos':  Switch.objects.filter(status='active').count(),
+        'falla':    Switch.objects.filter(status='fault').count(),
+        'vlans':    VLAN.objects.filter(is_active=True).count(),
+    }
+    paginator = Paginator(qs, 20)
+    page = paginator.get_page(request.GET.get('page'))
+    return render(request, 'network/switch_list.html', {
+        'page_obj': page, 'q': q, 'status': status, 'stats': stats,
+        'status_choices': Switch.Status.choices,
+    })
+
+
+@login_required
+def switch_detail(request, pk):
+    switch = get_object_or_404(
+        Switch.objects.prefetch_related('ports__vlan_assignments__vlan'), pk=pk
+    )
+    copper_ports = switch.ports.filter(port_type='copper').order_by('port_number')
+    sfp_ports    = switch.ports.filter(port_type__in=['sfp','sfp+']).order_by('port_number')
+    vlans_usadas = VLAN.objects.filter(
+        port_assignments__port__switch=switch
+    ).distinct().order_by('vlan_id')
+
+    qr_b64 = switch.generate_qr_base64(request)
+    return render(request, 'network/switch_detail.html', {
+        'switch': switch,
+        'copper_ports': copper_ports,
+        'sfp_ports': sfp_ports,
+        'vlans_usadas': vlans_usadas,
+        'qr_b64': qr_b64,
+    })
+
+
+@login_required
+def switch_create(request):
+    form = SwitchForm(request.POST or None)
+    if form.is_valid():
+        switch = form.save()
+        switch.initialize_ports()
+        messages.success(request, f'Switch {switch.name} creado con {switch.total_ports + switch.total_sfp} puertos.')
+        return redirect('network:switch_detail', pk=switch.pk)
+    return render(request, 'network/switch_form.html', {'form': form, 'title': 'Nuevo Switch'})
+
+
+@login_required
+def switch_update(request, pk):
+    switch = get_object_or_404(Switch, pk=pk)
+    form = SwitchForm(request.POST or None, instance=switch)
+    if form.is_valid():
+        form.save()
+        messages.success(request, 'Switch actualizado.')
+        return redirect('network:switch_detail', pk=switch.pk)
+    return render(request, 'network/switch_form.html', {'form': form, 'title': f'Editar — {switch.name}', 'switch': switch})
+
+
+@login_required
+def switch_delete(request, pk):
+    switch = get_object_or_404(Switch, pk=pk)
+    if request.method == 'POST':
+        name = switch.name
+        switch.delete()
+        messages.success(request, f'Switch {name} eliminado.')
+        return redirect('network:switch_list')
+    return render(request, 'network/switch_confirm_delete.html', {'switch': switch})
+
+
+# ── PUERTOS ───────────────────────────────────────────────────────────────────
+@login_required
+def port_edit(request, switch_pk, port_pk):
+    switch = get_object_or_404(Switch, pk=switch_pk)
+    port   = get_object_or_404(SwitchPort, pk=port_pk, switch=switch)
+    form   = SwitchPortForm(request.POST or None, instance=port)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f'Puerto {port.port_label} actualizado.')
+        return redirect('network:switch_detail', pk=switch.pk)
+    return render(request, 'network/port_form.html', {'form': form, 'switch': switch, 'port': port})
+
+
+@login_required
+def port_bulk_edit(request, switch_pk):
+    """Edición masiva de VLANs en todos los puertos desde el detalle del switch."""
+    switch = get_object_or_404(Switch, pk=switch_pk)
+    if request.method == 'POST':
+        vlans_all = {v.pk: v for v in VLAN.objects.all()}
+        updated = 0
+        for port in switch.ports.all():
+            mode  = request.POST.get(f'mode_{port.pk}', port.mode)
+            desc  = request.POST.get(f'desc_{port.pk}', port.description)
+            active = f'active_{port.pk}' in request.POST
+            vlan_ids = request.POST.getlist(f'vlans_{port.pk}')
+            tagged_ids = request.POST.getlist(f'tagged_{port.pk}')
+
+            port.mode = mode
+            port.description = desc
+            port.is_active = active
+            port.save(update_fields=['mode', 'description', 'is_active'])
+
+            PortVLANAssignment.objects.filter(port=port).delete()
+            for vid in vlan_ids:
+                vid = int(vid)
+                if vid in vlans_all:
+                    PortVLANAssignment.objects.create(
+                        port=port, vlan=vlans_all[vid],
+                        is_tagged=(str(vid) in tagged_ids)
+                    )
+            updated += 1
+        messages.success(request, f'{updated} puertos actualizados.')
+        return redirect('network:switch_detail', pk=switch.pk)
+    return redirect('network:switch_detail', pk=switch.pk)
+
+
+# ── VLANs ─────────────────────────────────────────────────────────────────────
+@login_required
+def vlan_list(request):
+    vlans = VLAN.objects.annotate(
+        num_ports=Count('port_assignments')
+    ).order_by('vlan_id')
+    return render(request, 'network/vlan_list.html', {'vlans': vlans})
+
+
+@login_required
+def vlan_create(request):
+    form = VLANForm(request.POST or None)
+    if form.is_valid():
+        vlan = form.save()
+        messages.success(request, f'VLAN {vlan.vlan_id} — {vlan.name} creada.')
+        return redirect('network:vlan_list')
+    return render(request, 'network/vlan_form.html', {'form': form, 'title': 'Nueva VLAN'})
+
+
+@login_required
+def vlan_update(request, pk):
+    vlan = get_object_or_404(VLAN, pk=pk)
+    form = VLANForm(request.POST or None, instance=vlan)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f'VLAN {vlan.vlan_id} actualizada.')
+        return redirect('network:vlan_list')
+    return render(request, 'network/vlan_form.html', {'form': form, 'title': f'Editar VLAN {vlan.vlan_id}', 'vlan': vlan})
+
+
+@login_required
+def vlan_delete(request, pk):
+    vlan = get_object_or_404(VLAN, pk=pk)
+    if request.method == 'POST':
+        vlan.delete()
+        messages.success(request, 'VLAN eliminada.')
+        return redirect('network:vlan_list')
+    return render(request, 'network/vlan_confirm_delete.html', {'vlan': vlan})
+
+
+# ── QR público (sin login) ────────────────────────────────────────────────────
+def switch_qr_view(request, pk):
+    """Vista pública que se muestra al escanear el QR del switch."""
+    switch = get_object_or_404(
+        Switch.objects.prefetch_related('ports__vlan_assignments__vlan'), pk=pk
+    )
+    copper_ports = switch.ports.filter(port_type='copper').order_by('port_number')
+    sfp_ports    = switch.ports.filter(port_type__in=['sfp','sfp+']).order_by('port_number')
+    vlans_usadas = VLAN.objects.filter(
+        port_assignments__port__switch=switch
+    ).distinct().order_by('vlan_id')
+    return render(request, 'network/switch_qr_public.html', {
+        'switch': switch,
+        'copper_ports': copper_ports,
+        'sfp_ports': sfp_ports,
+        'vlans_usadas': vlans_usadas,
+    })
+
+
+# ── API ───────────────────────────────────────────────────────────────────────
+@login_required
+def api_switch_search(request):
+    q = request.GET.get('q', '').strip()
+    if len(q) < 2:
+        return JsonResponse({'results': []})
+    results = Switch.objects.filter(
+        Q(name__icontains=q) | Q(ip_address__icontains=q) | Q(location__icontains=q)
+    ).values('pk', 'name', 'ip_address', 'location', 'status')[:8]
+    return JsonResponse({'results': list(results)})
